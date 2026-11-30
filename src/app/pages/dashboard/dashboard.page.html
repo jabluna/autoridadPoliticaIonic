@@ -79,6 +79,7 @@
             </div>
           </section>
 
+          <section class="panel-block"><div class="section-title"><h2>Evolución electoral</h2></div><app-electoral-chart [points]="chartPoints" [goal]="chartGoal" [individualGoal]="chartIndividualGoal" [election]="selectedCampaign?.eleccion || 0"></app-electoral-chart><div class="filters"><label class="page-size">Período <select [(ngModel)]="chartPeriod" (ngModelChange)="rebuildChart()"><option value="all">Toda la campaña</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30">Último mes</option><option value="90">Últimos 3 meses</option></select></label><label class="page-size">Líder <select [(ngModel)]="chartLeader" (ngModelChange)="rebuildChart()"><option value="">Todos</option>@for(item of leaders;track item.id){<option [value]="item.id">{{item.nombre}}</option>}</select></label></div><p class="section-subtitle">Histórico según cortes disponibles; períodos sin cortes reconstruidos con los líderes actuales.</p></section>
           <section class="panel-block projection-card">
             <div class="section-title"><div><span class="eyebrow">SEGUIMIENTO ELECTORAL</span><h2>Proyección electoral</h2></div><strong class="section-percent">{{ percent(completion) }}</strong></div>
             <p class="section-subtitle">Aporte acumulado de la red frente al estimado manual. No son resultados electorales verificados.</p>

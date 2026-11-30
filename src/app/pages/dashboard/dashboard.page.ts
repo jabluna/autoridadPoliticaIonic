@@ -57,6 +57,10 @@ export class DashboardPage implements OnInit {
   refreshing = false;
   warning = '';
   campaigns: CampaignSummary[] = [];
+  campaignId = "";
+  get selectedCampaign(): CampaignSummary | undefined { return this.campaigns.find(c=>c.id===this.campaignId); }
+  ionViewWillEnter(): void { const p=this.profile(); if(p && !this.loadingCampaigns && localStorage.getItem("ap:campana:"+p.clienteId)!==this.campaignId) void this.loadDashboard(); }
+  changeCampaign(id:string):void { const p=this.profile(); if(!p||this.loadingCampaigns||!this.campaigns.some(c=>c.id===id))return; localStorage.setItem("ap:campana:"+p.clienteId,id); this.projectionPage=1;this.selectedLeaderId="";void this.loadDashboard(); }
   metrics: NetworkMetrics = { ...EMPTY_METRICS };
   leaders: LeaderSummary[] = [];
   notices: Notice[] = [];
@@ -85,7 +89,7 @@ export class DashboardPage implements OnInit {
   get firstName(): string { return this.profile()?.nombre.split(' ')[0] || 'Usuario'; }
   get roleLabel(): string { return this.profile()?.rol === 'cliente_admin' ? 'Propietario / Administrador' : 'Líder de red'; }
   get activeCampaigns(): number { return this.campaigns.filter(item => item.estado === 'activa').length; }
-  get currentSlogan(): string { return (this.campaigns.find(item => item.estado === 'activa') || this.campaigns[0])?.lema || ''; }
+  get currentSlogan(): string { return this.selectedCampaign?.lema || ''; }
   get completion(): number {
     return this.metrics.votosEstimados > 0 ? this.metrics.votosRed / this.metrics.votosEstimados * 100 : 0;
   }
@@ -181,13 +185,16 @@ export class DashboardPage implements OnInit {
         partidoMovimiento: String(raw['partidoMovimiento'] || '')
       }));
 
+      const saved=localStorage.getItem("ap:campana:"+current.clienteId);
+      this.campaignId=(this.campaigns.find(c=>c.id===saved)||this.campaigns.find(c=>c.estado==="activa")||this.campaigns[0])?.id||"";
+      if(this.campaignId)localStorage.setItem("ap:campana:"+current.clienteId,this.campaignId);
       // Misma estructura de Firestore y reglas de cálculo que dashboard web.
       // En el rol de líder se acota el cálculo a su propio subárbol, sin mostrar
       // campañas ni notificaciones privadas de otros clientes.
       const summary: NetworkMetrics = { ...EMPTY_METRICS };
       const leaderList: LeaderSummary[] = [];
       let complete = true;
-      for (const campaign of this.campaigns) {
+      for (const campaign of this.campaigns.filter(c=>c.id===this.campaignId)) {
         try {
           const base = ['clientes', current.clienteId, 'campanas', campaign.id] as const;
           if (current.rol === 'red_usuario' && current.nodoId) {

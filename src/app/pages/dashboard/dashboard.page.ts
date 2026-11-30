@@ -140,10 +140,23 @@ export class DashboardPage implements OnInit {
     return this.leaders.find(item => item.id === this.selectedLeaderId);
   }
   get filteredLeaders(): LeaderSummary[] {
-    const query = this.leaderQuery.trim().toLocaleLowerCase('es');
-    return this.leaders.filter(item =>
-      !query || `${item.nombre} ${item.ciudad}`.toLocaleLowerCase('es').includes(query)
-    );
+    const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
+    const query=normalize(this.leaderQuery.trim());
+    if(query.length<2||this.selectedLeaderId)return [];
+    const terms=query.split(/\s+/);
+    const matches:LeaderSummary[]=[];
+    for(const item of this.leaders){
+      const value=normalize(`${item.nombre} ${item.ciudad}`);
+      if(terms.every(term=>value.includes(term)))matches.push(item);
+      if(matches.length===10)break;
+    }
+    return matches;
+  }
+  searchIndividualLeader(value:string):void {
+    this.leaderQuery=value;
+    this.selectedLeaderId='';
+    const matches=this.filteredLeaders;
+    if(matches.length===1)this.selectedLeaderId=matches[0].id;
   }
   get projectionLeaders(): LeaderSummary[] {
     const query = this.projectionQuery.trim().toLocaleLowerCase('es');
@@ -174,7 +187,7 @@ export class DashboardPage implements OnInit {
   changeProjectionQuery(value: string): void { this.projectionQuery = value; this.projectionPage = 1; }
   previousPage(): void { this.projectionPage = Math.max(1, this.projectionPage - 1); }
   nextPage(): void { this.projectionPage = Math.min(this.projectionPages, this.projectionPage + 1); }
-  selectLeader(item: LeaderSummary): void { this.selectedLeaderId = item.id; }
+  selectLeader(item: LeaderSummary): void { this.selectedLeaderId = item.id; this.leaderQuery=item.nombre; }
   notificationDate(date: Date | null): string {
     return date ? date.toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : 'Fecha no disponible';
   }
@@ -327,7 +340,7 @@ export class DashboardPage implements OnInit {
       this.leaders = leaderList.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
       this.rebuildChart();
       this.selectedLeaderId = this.leaders.some(item => item.id === this.selectedLeaderId)
-        ? this.selectedLeaderId : this.leaders[0]?.id || '';
+        ? this.selectedLeaderId : '';
 
       if (current.rol === 'cliente_admin') {
         try {

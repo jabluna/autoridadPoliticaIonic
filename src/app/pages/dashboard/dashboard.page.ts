@@ -28,7 +28,7 @@ type NetworkMetrics = {
 };
 type LeaderSummary = {
   id: string; nombre: string; ciudad: string; fotoUrl: string;
-  votos: number; estimado: number; matrizDirectos: number; matrizProfundidad: number;
+  votos: number; estimado: number; matrizDirectos: number; matrizProfundidad: number; nivel?:number; multinodo?:boolean; puntuacion?:number;
 };
 type Notice = {
   id: string; titulo: string; mensaje: string; origen: string;
@@ -65,7 +65,11 @@ export class DashboardPage implements OnInit {
   chartDept=''; chartCity=''; chartFrom=''; chartTo=''; chartQuery=''; chartError=''; chartEnd=0;
   get chartDepartments(){return [...new Set(this.chartEntries.map(x=>x.dept))].sort();}
   get chartCities(){return [...new Set(this.chartEntries.filter(x=>!this.chartDept||x.dept===this.chartDept).map(x=>x.city))].sort();}
-  get chartMatches(){const q=this.chartQuery.trim().toLowerCase();return q?this.leaders.filter(x=>x.nombre.toLowerCase().includes(q)&&this.chartEntries.some(e=>e.id===x.id&&(!this.chartDept||e.dept===this.chartDept)&&(!this.chartCity||e.city===this.chartCity))).slice(0,10):[];}
+  get chartMatches(){const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const q=norm(this.chartQuery.trim());if(!q)return [];const ids=new Set(this.chartEntries.filter(e=>(!this.chartDept||e.dept===this.chartDept)&&(!this.chartCity||e.city===this.chartCity)).map(e=>e.id));return this.leaders.filter(x=>ids.has(x.id)&&q.split(/\s+/).every(t=>norm(x.nombre+' '+x.ciudad).includes(t))).slice(0,10);}
+  clearChartFilters(){this.chartPeriod='all';this.chartDept='';this.chartCity='';this.chartFrom='';this.chartTo='';this.chartQuery='';this.chartLeader='';this.rebuildChart();}
+  searchChartLeader(value:string){this.chartQuery=value;this.chartLeader='';const matches=this.chartMatches;if(matches.length===1)this.chartLeader=matches[0].id;this.rebuildChart();}
+  clearLeaderFilter(){this.leaderQuery='';this.selectedLeaderId='';}
+  openLeaderNetwork(item:LeaderSummary){void this.router.navigate(['/mired'],{queryParams:{nodo:item.id.split(':').slice(1).join(':')}});}
   changeTerritory(){this.chartCity='';this.chartLeader='';this.chartQuery='';this.rebuildChart();}
   chooseChartLeader(id:string){this.chartLeader=id;this.chartQuery=this.leaders.find(x=>x.id===id)?.nombre||'';this.rebuildChart();}
   viewLeader(item:LeaderSummary){this.selectLeader(item);this.leaderQuery=item.nombre;this.switchTab('lideres');}
@@ -365,7 +369,7 @@ export class DashboardPage implements OnInit {
     campaignId: string, id: string, value: Record<string, unknown>,
     votes: number, direct: number, depth: number
   ): LeaderSummary {
-    return {
+    return { nivel:Number(value['nivel']||0),multinodo:value['multinodo']!==false,puntuacion:typeof value['puntuacion']==='number'?value['puntuacion']:undefined,
       id: `${campaignId}:${id}`,
       nombre: [value['nombre'], value['apellido']].filter(Boolean).join(' ') || 'Líder',
       ciudad: String(value['municipio'] || value['ciudad'] || 'Ciudad no registrada'),

@@ -233,8 +233,7 @@ export class DashboardPage implements OnInit {
               summary.matrizDirectos += 0;
               summary.matrizProfundidad = Math.max(summary.matrizProfundidad, 1);
               this.chartEntries.push({id:campaign.id+':'+own.id,t:this.dateValue(node['creadoEn']||node['createdAt']),v:votes,meta:Number(node['estimacionVotos'])||0});
-              this.chartEntries.push({id:campaign.id+':'+node.id,t:this.dateValue(value['creadoEn']||value['createdAt']),v:value['multinodo']===false?Math.max(1,Number(value['estimacionVotos'])||1):1,meta:Number(value['estimacionVotos'])||0});
-            leaderList.push(this.toLeader(campaign.id, own.id, node, votes, 0, 0));
+              leaderList.push(this.toLeader(campaign.id, own.id, node, votes, 0, 0));
             }
             continue;
           }
@@ -279,6 +278,7 @@ export class DashboardPage implements OnInit {
 
           for (const node of activeNodes) {
             const value = node.data();
+            this.chartEntries.push({id:campaign.id+':'+node.id,t:this.dateValue(value['creadoEn']||value['createdAt']),v:value['multinodo']===false?Math.max(1,Number(value['estimacionVotos'])||1):1,meta:Number(value['estimacionVotos'])||0});
             leaderList.push(this.toLeader(
               campaign.id, node.id, value, calculateVotes(node.id),
               (children.get(node.id) || []).length, Math.max(0, depthOf(node.id) - 1)

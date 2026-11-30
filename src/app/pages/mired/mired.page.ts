@@ -65,12 +65,14 @@ export class MiRedPage implements OnInit,OnDestroy {
    else{this.campaigns=[{id:p.campanaId||'',nombreCampana:'Mi campaña',estado:'activa'}];}
    const labelsRef=collection(db,'clientes',p.clienteId,'etiquetasNodo');
    this.subscriptions.push(onSnapshot(labelsRef,snap=>{const values:typeof this.labels={};snap.forEach(x=>{if(!x.data()['eliminada'])values[x.id]={nombre:String(x.data()['nombre']||''),color:String(x.data()['color']||'#65c991')};});this.labels=values;},()=>{}));
-   this.campaignId=this.campaigns.find(x=>x.estado==='activa')?.id||this.campaigns[0]?.id||'';
+   this.campaignId=this.campaigns.find(x=>x.id===localStorage.getItem('ap:campana:'+p.clienteId))?.id||this.campaigns.find(x=>x.estado==='activa')?.id||this.campaigns[0]?.id||'';
    if(this.campaignId)this.selectCampaign(this.campaignId);
   }catch(e){console.error(e);this.error='No fue posible cargar la red. Revisa los permisos de Firebase.';}
   finally{this.loading=false;}
  }
  selectCampaign(id:string):void{
+  if(!this.campaigns.some(c=>c.id===id))return;
+  const selectedProfile=this.profile();if(selectedProfile)localStorage.setItem("ap:campana:"+selectedProfile.clienteId,id);
   this.campaignId=id;this.clearBranch();this.subscriptions.splice(1).forEach(u=>u());this.statsReady=false;this.stats={};this.meetingStats={};
   const p=this.profile();if(!p||!id)return;
   const base=collection(db,'clientes',p.clienteId,'campanas',id,'nodos');

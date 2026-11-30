@@ -24,17 +24,13 @@
 
     <main class="dashboard-main">
       @if (campaigns.length) { <div class="campaign-picker"><label for="dashboard-campaign">Campaña</label><select id="dashboard-campaign" [ngModel]="campaignId" (ngModelChange)="changeCampaign($event)" [disabled]="loadingCampaigns || campaigns.length===1">@for(c of campaigns;track c.id){<option [value]="c.id">{{c.nombre}}</option>}</select></div> }
-      @if (account) {           <section class="main-overview" aria-label="Resumen de la cuenta">
-            <div class="compact-greeting">Hola, <strong>{{ firstName }}</strong></div><div class="overview-label"><ion-icon name="shield-checkmark-outline"></ion-icon> CUENTA VINCULADA</div>
-            <div class="overview-header">
-              @if (account?.logoURL) { <img class="client-logo" [src]="account?.logoURL" alt="Logo de la campaña"> }
-              <h2>{{ account?.nombre || profile()?.clienteNombre }}</h2>
+      @if (account) {           <section class="main-overview overview-compact" aria-label="Resumen de la cuenta">
+            <div class="compact-account-row">
+              @if (account?.logoURL) { <img class="client-logo" [src]="account?.logoURL" alt="Logo de la cuenta"> }
+              <div class="compact-account-copy"><div class="compact-greeting">Hola, <strong>{{ firstName }}</strong></div><div class="compact-account-name">{{ account?.nombre || profile()?.clienteNombre }} · {{ roleLabel }}</div></div>
+              <ion-icon class="linked-icon" name="shield-checkmark-outline" title="Cuenta vinculada" aria-label="Cuenta vinculada"></ion-icon>
             </div>
-            <p>{{ profile()?.email }} · {{ roleLabel }}</p>
-            @if (currentSlogan) {
-              <div class="slogan"><span>LEMA DE CAMPAÑA</span><strong>“{{ currentSlogan }}”</strong></div>
-            }
-            
+            @if (currentSlogan) { <div class="compact-slogan"><span>LEMA</span> <strong>“{{ currentSlogan }}”</strong></div> }
           </section>
 
  }

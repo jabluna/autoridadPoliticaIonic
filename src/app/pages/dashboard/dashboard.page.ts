@@ -62,20 +62,33 @@ export class DashboardPage implements OnInit {
   chartPoints:{t:number;v:number;meta:number}[]=[];
   chartPeriod='all';
   chartLeader='';
-  chartEntries:{id:string;t:number;v:number;meta:number}[]=[];
+  chartDept=''; chartCity=''; chartFrom=''; chartTo=''; chartQuery=''; chartError=''; chartEnd=0;
+  get chartDepartments(){return [...new Set(this.chartEntries.map(x=>x.dept))].sort();}
+  get chartCities(){return [...new Set(this.chartEntries.filter(x=>!this.chartDept||x.dept===this.chartDept).map(x=>x.city))].sort();}
+  get chartMatches(){const q=this.chartQuery.trim().toLowerCase();return q?this.leaders.filter(x=>x.nombre.toLowerCase().includes(q)&&this.chartEntries.some(e=>e.id===x.id&&(!this.chartDept||e.dept===this.chartDept)&&(!this.chartCity||e.city===this.chartCity))).slice(0,10):[];}
+  changeTerritory(){this.chartCity='';this.chartLeader='';this.chartQuery='';this.rebuildChart();}
+  chooseChartLeader(id:string){this.chartLeader=id;this.chartQuery=this.leaders.find(x=>x.id===id)?.nombre||'';this.rebuildChart();}
+  viewLeader(item:LeaderSummary){this.selectLeader(item);this.leaderQuery=item.nombre;this.switchTab('lideres');}
+
+  chartEntries:{id:string;t:number;v:number;meta:number;dept:string;city:string}[]=[];
   chartCuts:{t:number;v:number;meta:number}[]=[];
   dateValue(raw:any):number { return raw?.toMillis?.() ?? new Date(raw||'').getTime(); }
   rebuildChart():void {
     const camp=this.selectedCampaign;if(!camp){this.chartPoints=[];return;}
-    const now=Date.now(), entries=this.chartEntries.filter(x=>!this.chartLeader||x.id===this.chartLeader).sort((a,b)=>a.t-b.t);
-    const cuts=this.chartLeader?[]:this.chartCuts;
+    const now=Date.now(), entries=this.chartEntries.filter(x=>(!this.chartLeader||x.id===this.chartLeader)&&(!this.chartDept||x.dept===this.chartDept)&&(!this.chartCity||x.city===this.chartCity)).sort((a,b)=>a.t-b.t);
+    const cuts=this.chartLeader||this.chartDept||this.chartCity?[]:this.chartCuts;
     const first=Number.isFinite(camp.inicio)?Math.min(camp.inicio,now):entries.find(x=>Number.isFinite(x.t))?.t||now;
-    const start=this.chartPeriod==='all'?first:Math.max(first,now-Number(this.chartPeriod)*86400000);
+    this.chartError='';
+    const custom=this.chartPeriod==='custom';
+    const start=custom?Math.max(first,new Date(this.chartFrom+'T00:00:00').getTime()):this.chartPeriod==='all'?first:Math.max(first,now-Number(this.chartPeriod)*86400000);
+    const end=custom?Math.min(now,new Date(this.chartTo+'T23:59:59').getTime()):now;
+    this.chartEnd=this.chartPeriod==='all'?(camp.eleccion||now):end;
+    if(!Number.isFinite(start)||!Number.isFinite(end)||start>end){this.chartError='Selecciona un rango de fechas válido.';this.chartPoints=[];return;}
     const days=new Map<number,{t:number;v:number;meta:number}>();let v=0,meta=0;
     days.set(first,{t:first,v:0,meta:0});for(const e of entries){if(!Number.isFinite(e.t)||e.t>now)continue;v+=e.v;meta+=e.meta;days.set(Math.max(first,e.t),{t:Math.max(first,e.t),v,meta});}
     if(cuts.length){const earliest=Math.min(...cuts.map(x=>x.t));for(const t of days.keys())if(t>=earliest)days.delete(t);for(const cut of cuts)if(cut.t>=first&&cut.t<=now)days.set(cut.t,cut);}
     days.set(now,{t:now,v:entries.reduce((s,e)=>s+e.v,0),meta:entries.reduce((s,e)=>s+e.meta,0)});
-    const all=[...days.values()].sort((a,b)=>a.t-b.t);const prior=all.filter(x=>x.t<start).pop();this.chartPoints=[...(prior?[{...prior,t:start}]:[]),...all.filter(x=>x.t>=start)];
+    const all=[...days.values()].sort((a,b)=>a.t-b.t);const prior=all.filter(x=>x.t<start).pop();this.chartPoints=[...(prior?[{...prior,t:start}]:[]),...all.filter(x=>x.t>=start&&x.t<=end)];
   }
   get chartGoal():number{return this.selectedCampaign?.metaVotos||0;}
   get chartIndividualGoal():number{return this.chartLeader?this.leaders.find(x=>x.id===this.chartLeader)?.estimado||0:0;}
@@ -213,7 +226,7 @@ export class DashboardPage implements OnInit {
       // Misma estructura de Firestore y reglas de cálculo que dashboard web.
       // En el rol de líder se acota el cálculo a su propio subárbol, sin mostrar
       // campañas ni notificaciones privadas de otros clientes.
-      this.chartEntries=[];this.chartCuts=[];this.chartLeader='';this.chartPoints=[];
+      this.chartEntries=[];this.chartCuts=[];this.chartLeader='';this.chartDept='';this.chartCity='';this.chartQuery='';this.chartPoints=[];
       const summary: NetworkMetrics = { ...EMPTY_METRICS };
       const leaderList: LeaderSummary[] = [];
       let complete = true;
@@ -232,7 +245,7 @@ export class DashboardPage implements OnInit {
               summary.votosRed += votes;
               summary.matrizDirectos += 0;
               summary.matrizProfundidad = Math.max(summary.matrizProfundidad, 1);
-              this.chartEntries.push({id:campaign.id+':'+own.id,t:this.dateValue(node['creadoEn']||node['createdAt']),v:votes,meta:Number(node['estimacionVotos'])||0});
+              this.chartEntries.push({id:campaign.id+':'+own.id,t:this.dateValue(node['creadoEn']||node['createdAt']),v:votes,meta:Number(node['estimacionVotos'])||0,dept:String(node['departamento']||'Sin departamento').trim().toUpperCase(),city:String(node['ciudad']||node['municipio']||'Sin municipio').trim().toUpperCase()});
               leaderList.push(this.toLeader(campaign.id, own.id, node, votes, 0, 0));
             }
             continue;
@@ -278,7 +291,7 @@ export class DashboardPage implements OnInit {
 
           for (const node of activeNodes) {
             const value = node.data();
-            this.chartEntries.push({id:campaign.id+':'+node.id,t:this.dateValue(value['creadoEn']||value['createdAt']),v:value['multinodo']===false?Math.max(1,Number(value['estimacionVotos'])||1):1,meta:Number(value['estimacionVotos'])||0});
+            this.chartEntries.push({id:campaign.id+':'+node.id,t:this.dateValue(value['creadoEn']||value['createdAt']),v:value['multinodo']===false?Math.max(1,Number(value['estimacionVotos'])||1):1,meta:Number(value['estimacionVotos'])||0,dept:String(value['departamento']||'Sin departamento').trim().toUpperCase(),city:String(value['ciudad']||value['municipio']||'Sin municipio').trim().toUpperCase()});
             leaderList.push(this.toLeader(
               campaign.id, node.id, value, calculateVotes(node.id),
               (children.get(node.id) || []).length, Math.max(0, depthOf(node.id) - 1)

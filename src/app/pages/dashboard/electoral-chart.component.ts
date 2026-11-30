@@ -4,6 +4,7 @@ import * as echarts from 'echarts';
 export class ElectoralChartComponent implements OnChanges,AfterViewInit,OnDestroy{
  @Input() points:{t:number;v:number;meta:number}[]=[];
  @Input() dark=false;
+ @Input() rangeEnd=0;
  @Input() goal=0;@Input() individualGoal=0;@Input() election=0;
  @ViewChild('host') host!:ElementRef<HTMLDivElement>;
  expanded=false;private chart?:echarts.ECharts;private observer?:ResizeObserver;
@@ -12,13 +13,13 @@ export class ElectoralChartComponent implements OnChanges,AfterViewInit,OnDestro
  ngOnDestroy(){this.observer?.disconnect();this.chart?.dispose();}
  reset(){this.chart?.dispatchAction({type:'dataZoom',start:0,end:100});}
  exportPng(){const url=this.chart?.getDataURL({type:'png',pixelRatio:2,backgroundColor:this.dark?'#080b10':'#fff'});if(url){const a=document.createElement('a');a.href=url;a.download='proyeccion-electoral.png';a.click();}}
- private render(){if(!this.chart)return;const p=this.points,first=p[0]?.t||Date.now(),last=Math.max(first+86400000,p[p.length-1]?.t||first,Number.isFinite(this.election)?this.election:0),target=this.individualGoal||this.goal||1;
+ private render(){if(!this.chart)return;const p=this.points,first=p[0]?.t||Date.now(),last=Math.max(first+86400000,p[p.length-1]?.t||first,this.rangeEnd|| (Number.isFinite(this.election)?this.election:0)),target=this.individualGoal||this.goal||1;
  const fg=this.dark?'#c9d5e5':'#42536a',gridColor=this.dark?'#263140':'#e2e8f0';
  const colors=['#dc2626','#f97316','#eab308','#2563eb','#16a34a'];
  const series:echarts.SeriesOption[]=[{name:'Proyectados acumulados',type:'line',itemStyle:{color:'#2563eb'},data:p.map(x=>[x.t,x.v]),symbolSize:6,lineStyle:{width:3},areaStyle:{opacity:.22}},{name:'Estimados por líderes',type:'line',itemStyle:{color:'#64748b'},data:p.map(x=>[x.t,x.meta]),symbol:'none',lineStyle:{type:'dashed',color:'#64748b'}}];
  if(this.goal>0)series.push({name:'Meta electoral',type:'line',itemStyle:{color:'#16a34a'},data:[[first,this.goal],[last,this.goal]],symbol:'none',lineStyle:{type:'dashed',color:'#15803d'},markLine:{silent:true,symbol:'none',label:{color:fg,formatter:'Meta: '+this.goal,position:'insideEndTop'},data:[{yAxis:this.goal}]}});
  if(this.individualGoal>0&&this.individualGoal!==this.goal)series.push({name:'Meta individual',type:'line',itemStyle:{color:'#a78bfa'},data:[[first,this.individualGoal],[last,this.individualGoal]],symbol:'none',lineStyle:{type:'dashed',color:'#7c3aed'}});
- if(Number.isFinite(this.election)&&this.election>=first)series.push({name:'Elección',type:'line',itemStyle:{color:'#22b8cf'},data:[],markLine:{silent:true,symbol:'none',label:{color:fg,formatter:new Date(this.election).toLocaleDateString('es-CO'),position:'insideEndTop'},data:[{xAxis:this.election}]}});
+ if(Number.isFinite(this.election)&&this.election>=first&&this.election<=last)series.push({name:'Elección',type:'line',itemStyle:{color:'#22b8cf'},data:[],markLine:{silent:true,symbol:'none',label:{color:fg,formatter:new Date(this.election).toLocaleDateString('es-CO'),position:'insideEndTop'},data:[{xAxis:this.election}]}});
  this.chart.setOption({backgroundColor:this.dark?'#080b10':'#ffffff',textStyle:{color:fg},legend:{top:8,itemWidth:15,itemHeight:8,textStyle:{fontSize:9,color:fg}},grid:{left:44,right:14,top:68,bottom:35},tooltip:{trigger:'axis',confine:true,backgroundColor:this.dark?'#172331':'#fff',borderColor:gridColor,textStyle:{color:fg}},xAxis:{type:'time',min:first,max:last,axisLine:{lineStyle:{color:gridColor}},axisLabel:{hideOverlap:true,fontSize:10,color:fg}},yAxis:{type:'value',min:0,axisLabel:{fontSize:10,color:fg},splitLine:{lineStyle:{color:gridColor,type:'dashed'}}},dataZoom:[{type:'inside'}],visualMap:{show:false,type:'piecewise',seriesIndex:0,dimension:1,pieces:colors.map((color,i)=>({...i?{gt:target*i/5}:{},...i<4?{lte:target*(i+1)/5}:{},color}))},series},{notMerge:true});
  }
 }

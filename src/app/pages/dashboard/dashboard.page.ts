@@ -19,7 +19,7 @@ import { db } from '../../core/firebase';
 
 type CampaignSummary = {
   id: string; nombre: string; corporacion: string; estado: string; lema: string;
-  metaVotos: number; partidoMovimiento: string;
+  metaVotos: number; partidoMovimiento: string; inicio:number; eleccion:number;
 };
 type NetworkMetrics = {
   integrantes: number; lideres: number; votosEstimados: number;
@@ -58,6 +58,27 @@ export class DashboardPage implements OnInit {
   warning = '';
   campaigns: CampaignSummary[] = [];
   campaignId = "";
+  chartPoints:{t:number;v:number;meta:number}[]=[];
+  chartPeriod='all';
+  chartLeader='';
+  chartEntries:{id:string;t:number;v:number;meta:number}[]=[];
+  chartCuts:{t:number;v:number;meta:number}[]=[];
+  dateValue(raw:any):number { return raw?.toMillis?.() ?? new Date(raw||'').getTime(); }
+  rebuildChart():void {
+    const camp=this.selectedCampaign;if(!camp){this.chartPoints=[];return;}
+    const now=Date.now(), entries=this.chartEntries.filter(x=>!this.chartLeader||x.id===this.chartLeader).sort((a,b)=>a.t-b.t);
+    const cuts=this.chartLeader?[]:this.chartCuts;
+    const first=Number.isFinite(camp.inicio)?Math.min(camp.inicio,now):entries.find(x=>Number.isFinite(x.t))?.t||now;
+    const start=this.chartPeriod==='all'?first:Math.max(first,now-Number(this.chartPeriod)*86400000);
+    const days=new Map<number,{t:number;v:number;meta:number}>();let v=0,meta=0;
+    days.set(first,{t:first,v:0,meta:0});for(const e of entries){if(!Number.isFinite(e.t)||e.t>now)continue;v+=e.v;meta+=e.meta;days.set(Math.max(first,e.t),{t:Math.max(first,e.t),v,meta});}
+    if(cuts.length){const earliest=Math.min(...cuts.map(x=>x.t));for(const t of days.keys())if(t>=earliest)days.delete(t);for(const cut of cuts)if(cut.t>=first&&cut.t<=now)days.set(cut.t,cut);}
+    days.set(now,{t:now,v:entries.reduce((s,e)=>s+e.v,0),meta:entries.reduce((s,e)=>s+e.meta,0)});
+    const all=[...days.values()].sort((a,b)=>a.t-b.t);const prior=all.filter(x=>x.t<start).pop();this.chartPoints=[...(prior?[{...prior,t:start}]:[]),...all.filter(x=>x.t>=start)];
+  }
+  get chartGoal():number{return this.selectedCampaign?.metaVotos||0;}
+  get chartIndividualGoal():number{return this.chartLeader?this.leaders.find(x=>x.id===this.chartLeader)?.estimado||0:0;}
+
   get selectedCampaign(): CampaignSummary | undefined { return this.campaigns.find(c=>c.id===this.campaignId); }
   ionViewWillEnter(): void { const p=this.profile(); if(p && !this.loadingCampaigns && localStorage.getItem("ap:campana:"+p.clienteId)!==this.campaignId) void this.loadDashboard(); }
   changeCampaign(id:string):void { const p=this.profile(); if(!p||this.loadingCampaigns||!this.campaigns.some(c=>c.id===id))return; localStorage.setItem("ap:campana:"+p.clienteId,id); this.projectionPage=1;this.selectedLeaderId="";void this.loadDashboard(); }
@@ -182,7 +203,7 @@ export class DashboardPage implements OnInit {
         estado: String(raw['estado'] || 'inactiva'),
         lema: String(raw['lema'] || ''),
         metaVotos: Number(raw['metaVotos'] || 0),
-        partidoMovimiento: String(raw['partidoMovimiento'] || '')
+        partidoMovimiento: String(raw['partidoMovimiento'] || ''), inicio:this.dateValue(raw['creadoEn']||raw['fechaCreacion']), eleccion:this.dateValue(raw['fechaEleccion'])
       }));
 
       const saved=localStorage.getItem("ap:campana:"+current.clienteId);
@@ -191,6 +212,7 @@ export class DashboardPage implements OnInit {
       // Misma estructura de Firestore y reglas de cálculo que dashboard web.
       // En el rol de líder se acota el cálculo a su propio subárbol, sin mostrar
       // campañas ni notificaciones privadas de otros clientes.
+      this.chartEntries=[];this.chartCuts=[];this.chartLeader='';this.chartPoints=[];
       const summary: NetworkMetrics = { ...EMPTY_METRICS };
       const leaderList: LeaderSummary[] = [];
       let complete = true;
@@ -209,7 +231,9 @@ export class DashboardPage implements OnInit {
               summary.votosRed += votes;
               summary.matrizDirectos += 0;
               summary.matrizProfundidad = Math.max(summary.matrizProfundidad, 1);
-              leaderList.push(this.toLeader(campaign.id, own.id, node, votes, 0, 0));
+              this.chartEntries.push({id:campaign.id+':'+own.id,t:this.dateValue(node['creadoEn']||node['createdAt']),v:votes,meta:Number(node['estimacionVotos'])||0});
+              this.chartEntries.push({id:campaign.id+':'+node.id,t:this.dateValue(value['creadoEn']||value['createdAt']),v:value['multinodo']===false?Math.max(1,Number(value['estimacionVotos'])||1):1,meta:Number(value['estimacionVotos'])||0});
+            leaderList.push(this.toLeader(campaign.id, own.id, node, votes, 0, 0));
             }
             continue;
           }
@@ -279,8 +303,10 @@ export class DashboardPage implements OnInit {
           console.warn('No se pudo calcular la red de la campaña', campaign.id, error);
         }
       }
+      if(current.rol==='cliente_admin'){try{const snapshots=await Promise.all(['historicoCampana','historicoProyeccionDiaria'].map(name=>getDocs(collection(db,'clientes',current.clienteId,name))));for(const snap of snapshots)for(const d of snap.docs){const data=d.data();const row=(data['porCampana']||[]).find((x:any)=>x.id===this.campaignId);const t=this.dateValue(data['fechaCorte']);if(row&&Number.isFinite(t))this.chartCuts.push({t,v:Number(row.aporteCalculado)||0,meta:Number(row.estimadoManual)||0});}}catch{ /* historical rules may deny direct reads; reconstruction remains available */ }}
       this.metrics = summary;
       this.leaders = leaderList.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      this.rebuildChart();
       this.selectedLeaderId = this.leaders.some(item => item.id === this.selectedLeaderId)
         ? this.selectedLeaderId : this.leaders[0]?.id || '';
 

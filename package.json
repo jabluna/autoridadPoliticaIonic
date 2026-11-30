@@ -29,7 +29,8 @@
     "ionicons": "^7.0.0",
     "rxjs": "~7.8.1",
     "tslib": "^2.8.1",
-    "zone.js": "~0.15.1"
+    "zone.js": "~0.15.1",
+    "echarts": "^5.6.0"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "~19.2.0",

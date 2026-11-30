@@ -104,8 +104,9 @@
           </section>
         }
 
-        @if (activeTab === 'galeria' || activeTab === 'escrutinio' || activeTab === 'potencial') {
-          <section class="panel-block"><h2>{{ activeTab === 'galeria' ? 'Galería y redes' : activeTab === 'escrutinio' ? 'Escrutinio en vivo' : 'Potencial electoral' }}</h2><p class="section-subtitle">Sección pendiente de configuración.</p></section>
+        @if (activeTab === 'galeria') { <app-campaign-gallery [clienteId]="profile()?.clienteId || ''" [campaignId]="campaignId" [dark]="currentTheme() === 'dark'"></app-campaign-gallery> }
+        @if (activeTab === 'escrutinio' || activeTab === 'potencial') {
+          <section class="panel-block"><h2>{{ activeTab === 'escrutinio' ? 'Escrutinio en vivo' : 'Potencial electoral' }}</h2><p class="section-subtitle">Sección pendiente de configuración.</p></section>
         }
         @if (activeTab === 'lideres') {
           <section class="panel-block">
@@ -170,7 +171,7 @@
         <div class="drawer-section-title">MEDIOS</div>
         @if (profile()?.rol === 'cliente_admin') { <button (click)="navigateMenu('/autorizaciones-gestion')"><ion-icon name="shield-checkmark-outline"></ion-icon> Autorizaciones y gestión</button> }
         <button (click)="navigateMenu('/medios')"><ion-icon name="folder-outline"></ion-icon> Medios</button>
-        <button (click)="navigateMenu('/galeria')"><ion-icon name="images-outline"></ion-icon> Galería</button>
+        <button (click)="switchTab('galeria')"><ion-icon name="images-outline"></ion-icon> Galería</button>
         <div class="drawer-theme"><span>Apariencia</span><button type="button" (click)="toggleTheme()">{{ currentTheme() === 'dark' ? '☀ Modo claro' : '☾ Modo oscuro' }}</button></div>
         <div class="drawer-foot"><span>{{ account?.plan }}</span><button (click)="logout()">Cerrar sesión</button></div>
       </div>

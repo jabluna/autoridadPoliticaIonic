@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { ElectoralChartComponent } from './electoral-chart.component';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -44,7 +45,7 @@ const EMPTY_METRICS: NetworkMetrics = {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [FormsModule, IonContent, IonIcon, IonSpinner],
+  imports: [ElectoralChartComponent, FormsModule, IonContent, IonIcon, IonSpinner],
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss']
 })

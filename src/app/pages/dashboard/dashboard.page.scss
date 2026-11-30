@@ -318,3 +318,27 @@
 /* Comparación: aporte azul eléctrico y estimado manual naranja, en ambos temas. */
 .bar-fill.amber-fill{background:#ff8a00}
 .chart-legend .legend-amber{background:#ff8a00}
+
+/* Compact dashboard header and two-row navigation */
+.dashboard-topbar{padding-bottom:10px;gap:8px}
+.dashboard-main{padding-top:10px}
+.dashboard-brand__symbol{width:40px;height:40px;background:#014cff;border-color:#014cff;color:#fff;border-radius:11px}
+.dashboard-brand__symbol ion-icon{font-size:29px}
+.campaign-picker{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:12px;font-weight:700}
+.campaign-picker select{width:min(65%,240px);min-width:0;padding:8px 10px;border-radius:9px;border:1px solid #40566c;background:#14212e;color:#e8f0f8;font-size:12px}
+.main-overview{padding:13px 15px;margin-bottom:10px;border-radius:15px}
+.compact-greeting{font-size:18px;font-weight:500;margin-bottom:7px}
+.overview-label{font-size:9px;letter-spacing:.07em}
+.overview-header{margin:6px 0;gap:8px}
+.overview-header h2{font-size:17px}
+.client-logo{width:36px;height:36px}
+.main-overview>p{margin:4px 0;font-size:11px}
+.slogan{margin-top:7px;padding:7px 9px}
+.mobile-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:5px;margin-bottom:10px;padding:5px}
+.mobile-tabs button{min-width:0;min-height:42px;padding:6px 3px;font-size:11px;line-height:1.2;white-space:normal}
+.mobile-tabs button.tab-active{background:#014cff;color:#fff}
+.panel-block{margin-top:10px}
+:host-context(.app-light) .campaign-picker select{background:#fff;color:#17293b;border-color:#c9d5e1}
+:host-context(.app-light) .dashboard-brand__symbol{background:#014cff;color:#fff;border-color:#014cff}
+:host-context(.app-light) .mobile-tabs button.tab-active{background:#014cff;color:#fff}
+@media(max-width:380px){.dashboard-brand__copy small{display:none}.dashboard-brand__copy strong{font-size:9px}.header-actions{gap:3px}.header-icon{width:31px;height:33px}.brand-button{gap:6px}.mobile-tabs button{font-size:10px}}

@@ -24,7 +24,7 @@ type Photo={id:string;nombre:string;bytes:number;src?:string};
 `]})
 export class GalleryComponent implements OnChanges,OnDestroy{
  @Input() clienteId='';@Input() campaignId='';@Input() dark=true;
- endpoint="";error='';busy=false;progress='';page=1;photos:Photo[]=[];files:File[]=[];selected:Photo|null=null;links:Record<string,string>={};draft:Record<string,string>={};canManage=false;editing=false;private version=0;
+ endpoint="https://autoridad-politica-web--autoridadpolitica.us-central1.hosted.app";error='';busy=false;progress='';page=1;photos:Photo[]=[];files:File[]=[];selected:Photo|null=null;links:Record<string,string>={};draft:Record<string,string>={};canManage=false;editing=false;private version=0;
  platforms=[{key:'facebook',name:'Facebook',mark:'f',color:'#1877f2'},{key:'instagram',name:'Instagram',mark:'◎',color:'#c13584'},{key:'tiktok',name:'TikTok',mark:'♪',color:'#111827'},{key:'youtube',name:'YouTube',mark:'▶',color:'#dc2626'},{key:'x',name:'X',mark:'𝕏',color:'#111827'},{key:'whatsapp',name:'WhatsApp',mark:'☎',color:'#128c7e'},{key:'threads',name:'Threads',mark:'@',color:'#111827'},{key:'linkedin',name:'LinkedIn',mark:'in',color:'#0a66c2'}];
  get pages(){return Math.max(1,Math.ceil(this.photos.length/15));}get visible(){return this.photos.slice((this.page-1)*15,this.page*15);}
  ngOnChanges(){this.files=[];this.editing=false;this.progress="";void this.load();}ngOnDestroy(){this.version++;this.release();}

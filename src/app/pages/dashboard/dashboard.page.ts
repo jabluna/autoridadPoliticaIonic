@@ -94,7 +94,7 @@ export class DashboardPage implements OnInit {
   projectionPageSize = 5;
   notificationsOpen = false;
   menuOpen = false;
-  activeTab: 'resumen' | 'lideres' | 'avisos' = 'resumen';
+  activeTab: 'resumen' | 'lideres' | 'avisos' | 'galeria' | 'escrutinio' | 'potencial' = 'resumen';
 
   constructor(private readonly access: AuthService, private readonly router: Router, readonly theme: ThemeService) {
     addIcons({
@@ -161,7 +161,7 @@ export class DashboardPage implements OnInit {
     return date ? date.toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : 'Fecha no disponible';
   }
   navigateMenu(path: string): void { this.menuOpen = false; void this.router.navigateByUrl(path); }
-  switchTab(tab: 'resumen' | 'lideres' | 'avisos'): void {
+  switchTab(tab: 'resumen' | 'lideres' | 'avisos' | 'galeria' | 'escrutinio' | 'potencial'): void {
     this.activeTab = tab;
     this.menuOpen = false;
   }

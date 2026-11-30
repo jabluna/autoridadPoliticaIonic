@@ -2,9 +2,8 @@
   <div class="dashboard-shell">
     <header class="dashboard-topbar">
       <button type="button" class="brand-button" (click)="menuOpen = true" aria-label="Abrir menú">
-        <span class="dashboard-brand__symbol"><span></span></span>
+        <span class="dashboard-brand__symbol"><ion-icon name="menu-outline"></ion-icon></span>
         <div class="dashboard-brand__copy"><strong>AUTORIDAD POLÍTICA</strong><small>PLATAFORMA MULTIRED</small></div>
-        <ion-icon name="menu-outline" class="menu-cue"></ion-icon>
       </button>
       <div class="header-actions">
         <button type="button" class="header-icon theme-toggle" (click)="toggleTheme()" [attr.aria-label]="currentTheme() === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'" [attr.title]="currentTheme() === 'dark' ? 'Modo claro' : 'Modo oscuro'"><ion-icon [name]="currentTheme() === 'dark' ? 'sunny-outline' : 'moon-outline'"></ion-icon></button>
@@ -24,29 +23,9 @@
     </header>
 
     <main class="dashboard-main">
-      @if (campaigns.length) { <section class="panel-block"><label class="page-size" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Campaña seleccionada <select style="max-width:100%;flex:1;min-width:0" [ngModel]="campaignId" (ngModelChange)="changeCampaign($event)" [disabled]="loadingCampaigns || campaigns.length===1">@for(c of campaigns;track c.id){<option [value]="c.id">{{c.nombre}}</option>}</select></label></section> }
-      <section class="welcome-section">
-        <div>
-          <span class="welcome-tag"><span></span> CENTRO DE CONTROL · {{ roleLabel }}</span>
-          <h1>Hola, <span>{{ firstName }}</span><span class="welcome-comma">.</span></h1>
-          <p>Así avanza tu grupo de trabajo.</p>
-        </div>
-        <div class="profile-bubble" aria-hidden="true">{{ firstName.slice(0, 1).toUpperCase() }}</div>
-      </section>
-
-      <div class="mobile-tabs" role="group" aria-label="Secciones del panel">
-        <button [class.tab-active]="activeTab === 'resumen'" (click)="switchTab('resumen')">Resumen</button>
-        <button [class.tab-active]="activeTab === 'lideres'" (click)="switchTab('lideres')">Líderes</button>
-        @if (profile()?.rol === 'cliente_admin') { <button [class.tab-active]="activeTab === 'avisos'" (click)="switchTab('avisos')">Avisos @if (unread) { <b>{{ unread }}</b> }</button> }
-      </div>
-
-      @if (warning) { <div class="warning" role="alert">{{ warning }}</div> }
-      @if (loadingCampaigns) {
-        <div class="loading-line"><ion-spinner name="crescent"></ion-spinner> Sincronizando datos con Firebase...</div>
-      } @else {
-        @if (activeTab === 'resumen') {
-          <section class="main-overview" aria-label="Resumen de la cuenta">
-            <div class="overview-label"><ion-icon name="shield-checkmark-outline"></ion-icon> CUENTA VINCULADA</div>
+      @if (campaigns.length) { <div class="campaign-picker"><label for="dashboard-campaign">Campaña</label><select id="dashboard-campaign" [ngModel]="campaignId" (ngModelChange)="changeCampaign($event)" [disabled]="loadingCampaigns || campaigns.length===1">@for(c of campaigns;track c.id){<option [value]="c.id">{{c.nombre}}</option>}</select></div> }
+      @if (account) {           <section class="main-overview" aria-label="Resumen de la cuenta">
+            <div class="compact-greeting">Hola, <strong>{{ firstName }}</strong></div><div class="overview-label"><ion-icon name="shield-checkmark-outline"></ion-icon> CUENTA VINCULADA</div>
             <div class="overview-header">
               @if (account?.logoURL) { <img class="client-logo" [src]="account?.logoURL" alt="Logo de la campaña"> }
               <h2>{{ account?.nombre || profile()?.clienteNombre }}</h2>
@@ -55,13 +34,24 @@
             @if (currentSlogan) {
               <div class="slogan"><span>LEMA DE CAMPAÑA</span><strong>“{{ currentSlogan }}”</strong></div>
             }
-            <div class="overview-meta">
-              <span><ion-icon name="layers-outline"></ion-icon> {{ campaigns.length }} {{ campaigns.length === 1 ? 'campaña' : 'campañas' }}</span>
-              <span><ion-icon name="checkmark-circle-outline"></ion-icon> {{ activeCampaigns }} {{ activeCampaigns === 1 ? 'activa' : 'activas' }}</span>
-              <span><ion-icon name="people-outline"></ion-icon> {{ account?.niveles || 1 }} niveles</span>
-            </div>
+            
           </section>
 
+ }
+      <div class="mobile-tabs" role="group" aria-label="Secciones del panel">
+        <button [class.tab-active]="activeTab === 'resumen'" (click)="switchTab('resumen')">Resumen</button>
+        <button [class.tab-active]="activeTab === 'lideres'" (click)="switchTab('lideres')">Líderes</button>
+        @if (profile()?.rol === 'cliente_admin') { <button [class.tab-active]="activeTab === 'avisos'" (click)="switchTab('avisos')">Notificaciones @if (unread) { <b>{{ unread }}</b> }</button> }
+        <button [class.tab-active]="activeTab === 'galeria'" (click)="switchTab('galeria')">Galería y redes</button>
+        <button [class.tab-active]="activeTab === 'escrutinio'" (click)="switchTab('escrutinio')">Escrutinio en vivo</button>
+        <button [class.tab-active]="activeTab === 'potencial'" (click)="switchTab('potencial')">Potencial electoral</button>
+      </div>
+      @if (warning) { <div class="warning" role="alert">{{ warning }}</div> }
+      @if (loadingCampaigns) {
+        <div class="loading-line"><ion-spinner name="crescent"></ion-spinner> Sincronizando datos con Firebase...</div>
+      } @else {
+        @if (activeTab === 'resumen') {
+          <section class="panel-block"><div class="section-title"><h2>Evolución electoral</h2></div><app-electoral-chart [points]="chartPoints" [goal]="chartGoal" [individualGoal]="chartIndividualGoal" [election]="selectedCampaign?.eleccion || 0"></app-electoral-chart><div class="filters"><label class="page-size">Período <select [(ngModel)]="chartPeriod" (ngModelChange)="rebuildChart()"><option value="all">Toda la campaña</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30">Último mes</option><option value="90">Últimos 3 meses</option></select></label><label class="page-size">Líder <select [(ngModel)]="chartLeader" (ngModelChange)="rebuildChart()"><option value="">Todos</option>@for(item of leaders;track item.id){<option [value]="item.id">{{item.nombre}}</option>}</select></label></div><p class="section-subtitle">Histórico según cortes disponibles; períodos sin cortes reconstruidos con los líderes actuales.</p></section>
           <section class="panel-block">
             <div class="section-title"><div><span class="eyebrow">INDICADORES ACTUALES</span><h2>Resumen de multired</h2></div><ion-icon name="stats-chart-outline"></ion-icon></div>
             <p class="section-subtitle">Los mismos cálculos de líderes, integrantes y proyección que utiliza la plataforma web.</p>
@@ -79,7 +69,6 @@
             </div>
           </section>
 
-          <section class="panel-block"><div class="section-title"><h2>Evolución electoral</h2></div><app-electoral-chart [points]="chartPoints" [goal]="chartGoal" [individualGoal]="chartIndividualGoal" [election]="selectedCampaign?.eleccion || 0"></app-electoral-chart><div class="filters"><label class="page-size">Período <select [(ngModel)]="chartPeriod" (ngModelChange)="rebuildChart()"><option value="all">Toda la campaña</option><option value="7">Últimos 7 días</option><option value="15">Últimos 15 días</option><option value="30">Último mes</option><option value="90">Últimos 3 meses</option></select></label><label class="page-size">Líder <select [(ngModel)]="chartLeader" (ngModelChange)="rebuildChart()"><option value="">Todos</option>@for(item of leaders;track item.id){<option [value]="item.id">{{item.nombre}}</option>}</select></label></div><p class="section-subtitle">Histórico según cortes disponibles; períodos sin cortes reconstruidos con los líderes actuales.</p></section>
           <section class="panel-block projection-card">
             <div class="section-title"><div><span class="eyebrow">SEGUIMIENTO ELECTORAL</span><h2>Proyección electoral</h2></div><strong class="section-percent">{{ percent(completion) }}</strong></div>
             <p class="section-subtitle">Aporte acumulado de la red frente al estimado manual. No son resultados electorales verificados.</p>
@@ -122,6 +111,9 @@
           </section>
         }
 
+        @if (activeTab === 'galeria' || activeTab === 'escrutinio' || activeTab === 'potencial') {
+          <section class="panel-block"><h2>{{ activeTab === 'galeria' ? 'Galería y redes' : activeTab === 'escrutinio' ? 'Escrutinio en vivo' : 'Potencial electoral' }}</h2><p class="section-subtitle">Sección pendiente de configuración.</p></section>
+        }
         @if (activeTab === 'lideres') {
           <section class="panel-block">
             <div class="section-title"><div><span class="eyebrow">CONSULTA INDIVIDUAL</span><h2>Líderes</h2></div><span class="section-number">{{ leaders.length }}</span></div>
@@ -173,7 +165,7 @@
       <button type="button" [class.selected]="activeTab === 'resumen'" (click)="switchTab('resumen')"><ion-icon name="grid-outline"></ion-icon><span>Dashboard</span></button>
       <button type="button" [class.selected]="activeTab === 'lideres'" (click)="switchTab('lideres')"><ion-icon name="people-outline"></ion-icon><span>Líderes</span></button>
       <button type="button" (click)="navigateMenu('/mired')"><ion-icon name="people-outline"></ion-icon><span>Mi red</span></button>
-      @if (profile()?.rol === 'cliente_admin') { <button type="button" [class.selected]="activeTab === 'avisos'" (click)="switchTab('avisos')"><ion-icon name="notifications-outline"></ion-icon><span>Avisos</span></button> }
+      @if (profile()?.rol === 'cliente_admin') { <button type="button" [class.selected]="activeTab === 'avisos'" (click)="switchTab('avisos')"><ion-icon name="notifications-outline"></ion-icon><span>Notificaciones</span></button> }
     </nav>
 
     <footer class="dashboard-footer">Autoridad Política · Android e iOS</footer>

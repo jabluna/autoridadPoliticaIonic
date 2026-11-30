@@ -24,6 +24,7 @@
     </header>
 
     <main class="dashboard-main">
+      @if (campaigns.length) { <section class="panel-block"><label class="page-size" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Campaña seleccionada <select style="max-width:100%;flex:1;min-width:0" [ngModel]="campaignId" (ngModelChange)="changeCampaign($event)" [disabled]="loadingCampaigns || campaigns.length===1">@for(c of campaigns;track c.id){<option [value]="c.id">{{c.nombre}}</option>}</select></label></section> }
       <section class="welcome-section">
         <div>
           <span class="welcome-tag"><span></span> CENTRO DE CONTROL · {{ roleLabel }}</span>
@@ -66,7 +67,7 @@
             <p class="section-subtitle">Los mismos cálculos de líderes, integrantes y proyección que utiliza la plataforma web.</p>
             <div class="stats-grid">
               <div class="stat-card"><span class="stat-icon mint"><ion-icon name="people-outline"></ion-icon></span><strong>{{ format(metrics.lideres) }}</strong><span>Líderes</span></div>
-              <div class="stat-card"><span class="stat-icon cyan"><ion-icon name="person-circle-outline"></ion-icon></span><strong>{{ format(metrics.integrantes) }}</strong><span>Integrantes</span></div>
+              <div class="stat-card"><span class="stat-icon cyan"><ion-icon name="person-circle-outline"></ion-icon></span><strong>{{ format(metrics.integrantes) }}</strong><span>Personas registradas en reuniones</span></div>
               <div class="stat-card"><span class="stat-icon emerald"><ion-icon name="pulse-outline"></ion-icon></span><strong>{{ format(metrics.votosRed) }}</strong><span>Consolidado equipo</span></div>
               <div class="stat-card"><span class="stat-icon amber"><ion-icon name="trending-up-outline"></ion-icon></span><strong>{{ format(metrics.votosEstimados) }}</strong><span>Estimado manual</span></div>
               <div class="stat-card stat-card--matrix"><span class="stat-icon violet"><ion-icon name="grid-outline"></ion-icon></span><strong>{{ metrics.matrizDirectos }} × {{ metrics.matrizProfundidad }}</strong><span>Matriz · directos × profundidad</span></div>
@@ -122,7 +123,7 @@
 
         @if (activeTab === 'lideres') {
           <section class="panel-block">
-            <div class="section-title"><div><span class="eyebrow">CONSULTA INDIVIDUAL</span><h2>Ficha de líder</h2></div><span class="section-number">{{ leaders.length }}</span></div>
+            <div class="section-title"><div><span class="eyebrow">CONSULTA INDIVIDUAL</span><h2>Líderes</h2></div><span class="section-number">{{ leaders.length }}</span></div>
             <label class="search-field leader-search"><ion-icon name="search-outline"></ion-icon><input type="search" [(ngModel)]="leaderQuery" placeholder="Buscar por nombre o ciudad" aria-label="Buscar líder"></label>
             <div class="leaders-picks">
               @for (item of filteredLeaders; track item.id) {

@@ -27,7 +27,7 @@
       @if (account) {           <section class="main-overview overview-compact" aria-label="Resumen de la cuenta">
             <div class="compact-account-row">
               @if (account?.logoURL) { <img class="client-logo" [src]="account?.logoURL" alt="Logo de la cuenta"> }
-              <div class="compact-account-copy"><div class="compact-greeting">Hola, <strong>{{ firstName }}</strong></div><div class="compact-account-name">{{ account?.nombre || profile()?.clienteNombre }} · {{ roleLabel }}</div></div>
+              <div class="compact-account-copy"><div class="compact-greeting">Hola, <strong>{{ firstName }}</strong></div><div class="compact-account-name">{{ account.nombre || profile()?.clienteNombre }} · {{ roleLabel }}</div></div>
               <ion-icon class="linked-icon" name="shield-checkmark-outline" title="Cuenta vinculada" aria-label="Cuenta vinculada"></ion-icon>
             </div>
             @if (currentSlogan) { <div class="compact-slogan"><span>LEMA</span> <strong>“{{ currentSlogan }}”</strong></div> }
@@ -100,7 +100,7 @@
 
           <section class="panel-block">
             <div class="section-title"><div><span class="eyebrow">INFORMACIÓN DE CUENTA</span><h2>Resumen de cuenta</h2></div></div>
-            <div class="account-rows"><div><span>Cliente</span><strong>{{ account?.nombre }}</strong></div><div><span>Plan</span><strong>{{ account?.plan }}</strong></div><div><span>Estado</span><strong>{{ account?.planActivo ? 'Activo' : 'Pendiente' }}</strong></div><div><span>Campañas</span><strong>{{ campaigns.length }}</strong></div></div>
+            <div class="account-rows"><div><span>Cliente</span><strong>{{ account.nombre }}</strong></div><div><span>Plan</span><strong>{{ account?.plan }}</strong></div><div><span>Estado</span><strong>{{ account?.planActivo ? 'Activo' : 'Pendiente' }}</strong></div><div><span>Campañas</span><strong>{{ campaigns.length }}</strong></div></div>
           </section>
         }
 

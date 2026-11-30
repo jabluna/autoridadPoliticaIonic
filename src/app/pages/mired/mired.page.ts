@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { IonContent, IonIcon, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { arrowBackOutline, chevronBackOutline, chevronForwardOutline, peopleOutline, personAddOutline, searchOutline, layersOutline, gridOutline, listOutline, closeOutline, refreshOutline, locationOutline, callOutline, mailOutline, menuOutline, personOutline } from 'ionicons/icons';
@@ -29,7 +29,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  get departments():string[]{return Object.keys(this.catalog).sort((a,b)=>a.localeCompare(b,'es'));}
  get cities():string[]{return Object.keys(this.catalog[this.personForm.departamento]||{}).sort((a,b)=>a.localeCompare(b,'es'));}
  private subscriptions:Unsubscribe[]=[];private branchSubs:Unsubscribe[]=[];
- constructor(private readonly access:AuthService,private readonly router:Router){addIcons({arrowBackOutline,chevronBackOutline,chevronForwardOutline,peopleOutline,personAddOutline,searchOutline,layersOutline,gridOutline,listOutline,closeOutline,refreshOutline,locationOutline,callOutline,mailOutline,menuOutline,personOutline});}
+ constructor(private readonly access:AuthService,private readonly router:Router,private readonly route:ActivatedRoute){addIcons({arrowBackOutline,chevronBackOutline,chevronForwardOutline,peopleOutline,personAddOutline,searchOutline,layersOutline,gridOutline,listOutline,closeOutline,refreshOutline,locationOutline,callOutline,mailOutline,menuOutline,personOutline});}
  get isOwner():boolean{return this.profile()?.rol==='cliente_admin';}
  get canInviteLeader():boolean{return this.isOwner||this.focus?.multinodo!==false&&!!this.focusId;}
 
@@ -54,6 +54,8 @@ export class MiRedPage implements OnInit,OnDestroy {
  format(n:number):string{return new Intl.NumberFormat('es-CO').format(n||0);}
  label(id:string):string{return this.labels[id]?.nombre||'Sin etiqueta';}
  ngOnInit():void{void this.load();void this.loadCatalog();}
+ ionViewWillEnter():void{if(!this.loading)this.openRequestedNode();}
+ private openRequestedNode():void{const id=this.route.snapshot.queryParamMap.get('nodo');if(id&&(this.isOwner||id===this.rootId))this.openNode(id);}
  ngOnDestroy():void{this.clearBranch();this.subscriptions.forEach(u=>u());}
  private clearBranch():void{this.branchSubs.forEach(u=>u());this.branchSubs=[];}
  async load():Promise<void>{
@@ -66,7 +68,7 @@ export class MiRedPage implements OnInit,OnDestroy {
    const labelsRef=collection(db,'clientes',p.clienteId,'etiquetasNodo');
    this.subscriptions.push(onSnapshot(labelsRef,snap=>{const values:typeof this.labels={};snap.forEach(x=>{if(!x.data()['eliminada'])values[x.id]={nombre:String(x.data()['nombre']||''),color:String(x.data()['color']||'#65c991')};});this.labels=values;},()=>{}));
    this.campaignId=this.campaigns.find(x=>x.id===localStorage.getItem('ap:campana:'+p.clienteId))?.id||this.campaigns.find(x=>x.estado==='activa')?.id||this.campaigns[0]?.id||'';
-   if(this.campaignId)this.selectCampaign(this.campaignId);
+   if(this.campaignId){this.selectCampaign(this.campaignId);this.openRequestedNode();}
   }catch(e){console.error(e);this.error='No fue posible cargar la red. Revisa los permisos de Firebase.';}
   finally{this.loading=false;}
  }

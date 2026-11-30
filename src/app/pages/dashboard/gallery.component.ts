@@ -6,7 +6,7 @@ type Photo={id:string;nombre:string;bytes:number;src?:string};
 <section class="gallery" [class.light]="!dark">
 <header><div><h2>Galería y redes</h2><small>Contenido de la campaña</small></div><button (click)="load()">Actualizar</button></header>
 @if(error){<p class="error">{{error}}</p>}
-@if(!endpoint){<label>Dirección HTTPS de Autoridad Política<input [(ngModel)]="address" placeholder="https://..." type="url"></label><button (click)="connect()">Conectar</button>}
+@if(!endpoint){<p>Falta configurar la dirección oficial del servidor de Medios.</p>}
 @else{
 <h3>Redes sociales</h3><div class="social">@for(s of platforms;track s.key){@if(links[s.key]){<a [href]="links[s.key]" target="_blank" rel="noopener noreferrer"><b [style.background]="s.color">{{s.mark}}</b>{{s.name}} ↗</a>}}</div>
 @if(canManage){<button (click)="editing=!editing">{{editing?'Cerrar':'Configurar redes sociales'}}</button>}
@@ -24,12 +24,11 @@ type Photo={id:string;nombre:string;bytes:number;src?:string};
 `]})
 export class GalleryComponent implements OnChanges,OnDestroy{
  @Input() clienteId='';@Input() campaignId='';@Input() dark=true;
- endpoint=localStorage.getItem('ap:medios-origin')||'';address=this.endpoint;error='';busy=false;progress='';page=1;photos:Photo[]=[];files:File[]=[];selected:Photo|null=null;links:Record<string,string>={};draft:Record<string,string>={};canManage=false;editing=false;private version=0;
+ endpoint="";error='';busy=false;progress='';page=1;photos:Photo[]=[];files:File[]=[];selected:Photo|null=null;links:Record<string,string>={};draft:Record<string,string>={};canManage=false;editing=false;private version=0;
  platforms=[{key:'facebook',name:'Facebook',mark:'f',color:'#1877f2'},{key:'instagram',name:'Instagram',mark:'◎',color:'#c13584'},{key:'tiktok',name:'TikTok',mark:'♪',color:'#111827'},{key:'youtube',name:'YouTube',mark:'▶',color:'#dc2626'},{key:'x',name:'X',mark:'𝕏',color:'#111827'},{key:'whatsapp',name:'WhatsApp',mark:'☎',color:'#128c7e'},{key:'threads',name:'Threads',mark:'@',color:'#111827'},{key:'linkedin',name:'LinkedIn',mark:'in',color:'#0a66c2'}];
  get pages(){return Math.max(1,Math.ceil(this.photos.length/15));}get visible(){return this.photos.slice((this.page-1)*15,this.page*15);}
- ngOnChanges(){this.files=[];this.editing=false;void this.load();}ngOnDestroy(){this.version++;this.release();}
+ ngOnChanges(){this.files=[];this.editing=false;this.progress="";void this.load();}ngOnDestroy(){this.version++;this.release();}
  release(){for(const p of this.photos)if(p.src){URL.revokeObjectURL(p.src);p.src=undefined;}this.selected=null;}
- connect(){try{const u=new URL(this.address);if(u.protocol!=='https:')throw Error();this.endpoint=u.origin;localStorage.setItem('ap:medios-origin',this.endpoint);void this.load();}catch{this.error='Introduce la dirección HTTPS del hosting oficial.';}}
  private async request(type:string,body?:FormData,extra:Record<string,string>={}){const user=auth.currentUser;if(!user)throw Error('Inicia sesión.');const q=new URLSearchParams({type,clienteId:this.clienteId,campanaId:this.campaignId,...extra});const res=await fetch(this.endpoint+'/api/medios?'+q,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+await user.getIdToken()},body});if(!res.ok){const data=await res.json().catch(()=>({}));throw Error(data.error||'No se pudo consultar Medios.');}return res;}
  private form(type:string){const f=new FormData();f.set('type',type);f.set('clienteId',this.clienteId);f.set('campanaId',this.campaignId);return f;}
  async load(){const v=++this.version;this.release();this.photos=[];this.links={};this.canManage=false;this.page=1;this.error='';if(!this.endpoint||!this.clienteId||!this.campaignId)return;this.busy=true;try{const [p,s]=await Promise.all([this.request('photos').then(r=>r.json()),this.request('social').then(r=>r.json())]);if(v!==this.version)return;this.photos=p.items||[];this.canManage=!!p.canManage;this.links=s.links||{};this.draft={...this.links};await this.previews(v);}catch(e){if(v===this.version)this.error=e instanceof Error?e.message:'Error de conexión';}finally{if(v===this.version)this.busy=false;}}

@@ -111,14 +111,18 @@
         @if (activeTab === 'lideres') {
           <section class="panel-block">
             <div class="section-title"><div><span class="eyebrow">CONSULTA INDIVIDUAL</span><h2>Líderes</h2></div><span class="section-number">{{ leaders.length }}</span></div>
-            <label class="search-field leader-search"><ion-icon name="search-outline"></ion-icon><input type="search" [(ngModel)]="leaderQuery" placeholder="Buscar por nombre o ciudad" aria-label="Buscar líder"></label><button class="clear-filters" (click)="clearLeaderFilter()">Limpiar filtro ×</button>
-            <div class="leaders-picks">
-              @for (item of filteredLeaders; track item.id) {
-                <button type="button" (click)="selectLeader(item)" [class.selected]="selectedLeaderId === item.id">
-                  <strong>{{ item.nombre }}</strong><span>{{ item.ciudad }}</span>
-                </button>
-              } @empty { <div class="empty-state">No hay líderes registrados.</div> }
-            </div>
+            <label class="search-field leader-search"><ion-icon name="search-outline"></ion-icon><input type="search" [ngModel]="leaderQuery" (ngModelChange)="searchIndividualLeader($event)" placeholder="Buscar por nombre o ciudad" aria-label="Buscar líder"></label><button class="clear-filters" (click)="clearLeaderFilter()">Limpiar filtro ×</button>
+            @if (!selectedLeader) {
+              @if (leaderQuery.trim().length < 2) {
+                <div class="empty-state">Escribe al menos dos caracteres para consultar la ficha de un líder.</div>
+              } @else {
+                <div style="display:grid;gap:6px;margin:8px 0">
+                  @for (item of filteredLeaders; track item.id) {
+                    <button type="button" class="notice-item" (click)="selectLeader(item)"><strong>{{item.nombre}}</strong><small>{{item.ciudad}}</small></button>
+                  } @empty { <div class="empty-state">No se encontraron líderes.</div> }
+                </div>
+              }
+            }
             @if (selectedLeader; as leader) {
               <article class="leader-profile network-ficha" [class.multired]="leader.matrizDirectos>0">
 <div class="ficha-top"><span>Nivel {{leader.nivel || '—'}} · {{leader.multinodo!==false?'Crea red':'Sin red'}}</span><span>★ {{leader.puntuacion ?? '—'}}/10</span></div>

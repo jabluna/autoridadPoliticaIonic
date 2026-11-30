@@ -358,3 +358,19 @@
 .mobile-tabs button{min-height:36px}
 .campaign-picker{margin-bottom:8px}
 .dashboard-main>.panel-block{margin-top:8px}
+
+/* Refined mobile navigation and theme contrast */
+.overview-compact{color:#f1f5ff}.overview-compact .compact-greeting,.overview-compact .compact-slogan strong{color:inherit}
+:host-context(.app-light) .main-overview.overview-compact{color:#142c53;background:linear-gradient(120deg,#e8f0ff,#f7faff);border-color:#c2d5f5}
+:host-context(.app-light) .overview-compact .compact-account-name{color:#405675;opacity:1}
+:host-context(.app-light) .overview-compact .linked-icon{color:#014cff}
+.mobile-tabs{background:transparent;border:0;box-shadow:none;padding:0;gap:6px}
+.mobile-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:53px;border:1px solid #293b50;border-radius:11px;background:#142332;color:#d6e2f0;font-size:10px;font-weight:650;line-height:1.15;padding:5px 2px}
+.mobile-tabs button svg{width:19px;height:19px;flex:none}
+.mobile-tabs button.tab-active{background:#014cff;border-color:#3977ff;color:#fff;box-shadow:0 3px 10px #014cff30}
+:host-context(.app-light) .mobile-tabs{background:transparent;border:0}
+:host-context(.app-light) .mobile-tabs button{background:#f3f6fb;border-color:#d6e0ee;color:#304865}
+:host-context(.app-light) .mobile-tabs button.tab-active{background:#014cff;border-color:#014cff;color:#fff}
+.electoral-panel{padding:12px 10px;border-radius:14px;box-shadow:none}
+.electoral-panel .section-title{margin:0 0 8px}.electoral-panel .section-title h2{font-size:16px;font-weight:750;line-height:1.3}
+.electoral-panel .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.electoral-panel .filters label{flex:1;min-width:0}.electoral-panel .filters select{max-width:100%}

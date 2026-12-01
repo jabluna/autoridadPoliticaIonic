@@ -512,3 +512,9 @@
 :host-context(.app-light) .dashboard-shell .leader-profile.network-ficha,:host-context(.app-light) .dashboard-shell .leader-profile.network-ficha.multired{background:radial-gradient(circle at calc(100% - 24px) -36px,transparent 65px,#014cff19 66px,transparent 67px,transparent 83px,#014cff15 84px,transparent 85px,transparent 101px,#014cff10 102px,transparent 103px),linear-gradient(115deg,#e0ebff,#f8faff);border-color:#b8cff7;color:#142c53}
 :host-context(.app-light) .dashboard-shell .network-ficha .leader-header h3,:host-context(.app-light) .dashboard-shell .network-ficha .leader-header p,:host-context(.app-light) .dashboard-shell .network-ficha .ficha-top,:host-context(.app-light) .dashboard-shell .network-ficha .leader-metrics strong,:host-context(.app-light) .dashboard-shell .network-ficha .leader-metrics span{color:#142c53}
 :host-context(.app-light) .dashboard-shell .network-ficha .leader-metrics>div,:host-context(.app-light) .dashboard-shell .network-ficha .completion-panel{background:#ffffff99;border-color:#b8cff7;color:#142c53}
+
+.network-ficha .leader-rating{display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff1c7;color:#754600!important;border:1px solid #f5ce72;border-radius:10px;padding:6px 10px;flex-shrink:0}
+.network-ficha .leader-rating small{font-size:9px;font-weight:700;letter-spacing:.04em}
+.network-ficha .leader-rating strong{font-size:17px;font-weight:800;color:#754600}
+.network-ficha .meeting-ficha{margin:8px 0}
+.network-ficha .meeting-ficha span{font-size:11px}

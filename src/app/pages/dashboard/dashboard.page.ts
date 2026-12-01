@@ -112,6 +112,8 @@ export class DashboardPage implements OnInit {
   projectionPageSize = 5;
   notificationsOpen = false;
   menuOpen = false;
+  campaignPickerOpen = false;
+  pickCampaign(id:string):void { this.campaignPickerOpen=false; if(id!==this.campaignId)this.changeCampaign(id); }
   activeTab: 'resumen' | 'lideres' | 'avisos' | 'galeria' | 'escrutinio' | 'potencial' = 'resumen';
 
   constructor(private readonly access: AuthService, private readonly router: Router, readonly theme: ThemeService) {

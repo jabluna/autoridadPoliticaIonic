@@ -15,12 +15,12 @@ import { AuthService } from './core/auth.service';
  </nav>}</ion-app>`,
  styles:[`
  .has-main-nav ion-router-outlet{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
- .main-nav{position:absolute;bottom:0;left:0;right:0;height:calc(64px + env(safe-area-inset-bottom,0px));box-sizing:border-box;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;z-index:100;background:#101d31;border-top:1px solid #314562;box-shadow:0 -5px 20px #0003}
- .main-nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#d0dff3;text-decoration:none;font-size:10px;font-weight:600;border-radius:12px}
+ .main-nav{position:absolute;bottom:0;left:0;right:0;height:calc(64px + env(safe-area-inset-bottom,0px));box-sizing:border-box;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;z-index:100;background:var(--apg90);border-top:1px solid var(--apg91);box-shadow:0 -5px 20px #0003}
+ .main-nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--apg86);text-decoration:none;font-size:10px;font-weight:600;border-radius:12px}
  .main-nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
- .main-nav a.selected{background:#014cff;color:white}
- :host-context(.app-light) .main-nav{background:#fff;border-color:#dce5f2}
- :host-context(.app-light) .main-nav a{color:#304e77}
+ .main-nav a.selected{background:var(--apg71);color:white}
+ :host-context(.app-light) .main-nav{background:#fff;border-color:var(--apg97)}
+ :host-context(.app-light) .main-nav a{color:var(--apg89)}
  :host-context(.app-light) .main-nav a.selected{color:#fff}
  `]
 })

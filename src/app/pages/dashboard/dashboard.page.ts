@@ -1,3 +1,4 @@
+import { InterfaceSoundService } from '../../core/interface-sound.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, OnInit } from '@angular/core';
 import { GalleryComponent } from './gallery.component';
@@ -117,7 +118,7 @@ export class DashboardPage implements OnInit {
   pickCampaign(id:string):void { this.campaignPickerOpen=false; if(id!==this.campaignId)this.changeCampaign(id); }
   activeTab: 'resumen' | 'lideres' | 'avisos' | 'galeria' | 'escrutinio' | 'potencial' = 'resumen';
 
-  constructor(private readonly access: AuthService, private readonly router: Router, readonly theme: ThemeService, private readonly route: ActivatedRoute) {
+  constructor(private readonly access: AuthService, private readonly router: Router, readonly theme: ThemeService, private readonly route: ActivatedRoute, readonly interfaceSound: InterfaceSoundService) {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params=>{const tab=params.get('tab');if(tab==='lideres'||tab==='galeria'||tab==='escrutinio'||tab==='potencial'||(tab==='avisos'&&this.profile()?.rol==='cliente_admin'))this.activeTab=tab;else this.activeTab='resumen';});
     addIcons({
       checkmarkCircleOutline, gridOutline, layersOutline, logOutOutline,

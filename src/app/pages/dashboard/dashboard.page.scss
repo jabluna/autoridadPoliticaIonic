@@ -434,3 +434,19 @@
 :host-context(.app-light) .bottom-nav{background:#fff;border-color:#dce5f2;box-shadow:0 -5px 22px #243c7015}
 @media(max-width:380px){.mobile-tabs button{font-size:10px}.panel-block{padding:12px}.electoral-panel{padding:10px 7px}.stat-card{padding:11px}}
 @media(prefers-reduced-motion:reduce){.dashboard-shell *,.drawer-panel,.notifications-modal{animation:none!important;transition:none!important}}
+
+/* Animated campaign switcher */
+.dashboard-topbar{position:relative;z-index:42}
+.header-actions{flex:none;gap:5px}.campaign-trigger{color:#a9c8ff}.campaign-trigger.picker-active{background:#014cff;color:white}
+.campaign-scrim{position:fixed;inset:0;background:#02081766;z-index:40}
+.dashboard-main{position:relative}
+.campaign-popover{position:absolute;right:0;top:0;width:min(360px,100%);z-index:43;padding:14px;background:#142239;border:1px solid #39547b;border-radius:18px;box-shadow:0 16px 45px #0006;animation:ap-picker .22s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ap-picker{from{opacity:0;transform:translateY(-9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.campaign-popover-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.campaign-popover-head h2{font-size:18px;margin:4px 0}
+.campaign-options{display:grid;gap:6px;max-height:min(50vh,360px);overflow:auto}
+.campaign-options button{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid #304563;background:#0e192b;color:#edf4ff;border-radius:12px;min-height:48px}
+.campaign-options button.current{background:#014cff24;border-color:#6697ff}.campaign-options button>span{flex:1;min-width:0;overflow-wrap:anywhere}.campaign-options button strong,.campaign-options button small{display:block}.campaign-options button small{font-size:10px;margin-top:4px;color:#a6c4ff}.campaign-options ion-icon{font-size:20px;flex:none}
+.current-campaign{max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#ffffff19;border:1px solid #ffffff38;color:inherit;border-radius:9px;padding:6px;font-size:10px}
+:host-context(.app-light) .campaign-popover{background:#fff;border-color:#d2dff2}:host-context(.app-light) .campaign-options button{background:#f5f8ff;color:#18365b;border-color:#dce5f2}:host-context(.app-light) .campaign-options button.current{background:#e7efff;border-color:#6796ff}:host-context(.app-light) .campaign-options button small{color:#345b9a}:host-context(.app-light) .current-campaign{background:#dce8ff;border-color:#b7cef5}
+@media(max-width:420px){.header-actions{gap:3px}.header-icon{width:30px;height:34px;font-size:17px}.dashboard-brand__symbol{width:34px;height:34px}.dashboard-brand__copy strong{font-size:9px}.dashboard-brand__copy small{display:none}.brand-button{gap:5px}.dashboard-topbar{gap:5px}}
+@media(prefers-reduced-motion:reduce){.campaign-popover{animation:none}}

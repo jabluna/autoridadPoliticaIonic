@@ -542,3 +542,6 @@
 /* Projection comparison uses independent data colors, not the gold UI accent. */
 :host-context(.app-dark) .projection-row .bar-fill{background:linear-gradient(90deg,#2563eb,#60a5fa)}
 :host-context(.app-dark) .projection-row .bar-fill.amber-fill{background:linear-gradient(90deg,#ea580c,#fb923c)}
+
+:host-context(.app-dark) .chart-legend .legend-green{background:#60a5fa}
+:host-context(.app-dark) .chart-legend .legend-amber{background:#fb923c}

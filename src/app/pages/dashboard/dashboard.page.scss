@@ -378,3 +378,59 @@
 .electoral-panel .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.electoral-panel .filters .page-size{display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:11px}.electoral-panel .filters input[type=date]{min-width:0;width:100%;background:transparent;color:inherit;border:1px solid #718096;border-radius:8px;padding:7px;font-size:12px}.chart-leader-search{grid-column:1/-1;min-width:0}.chart-match{display:block;width:100%;text-align:left;padding:9px;background:transparent;color:inherit;border-bottom:1px solid #71809655;font-size:12px}.ficha-action{display:block;margin:8px 0 0 auto;padding:7px 11px;border-radius:8px;background:#014cff;color:#fff;font-size:11px;font-weight:700}.bottom-nav{background:#18365b;border-top:1px solid #41648e;box-shadow:0 -5px 20px #0003}.bottom-nav button{color:#d0dff3}.bottom-nav button.selected{color:#fff;background:#014cff;border-radius:12px}.bottom-nav button.selected ion-icon{color:#fff}:host-context(.app-light) .bottom-nav{background:#e1ebfc;border-top-color:#b4c9ec}:host-context(.app-light) .bottom-nav button{color:#304e77}:host-context(.app-light) .bottom-nav button.selected,:host-context(.app-light) .bottom-nav button.selected ion-icon{color:#fff}
 
 .clear-filters{grid-column:1/-1;justify-self:end;background:transparent;color:inherit;border:1px solid #8295b080;border-radius:8px;padding:8px 12px;font-size:12px;margin:5px 0}.network-ficha{border:1px solid #5285e4;background:#142c53;border-radius:18px;padding:14px;color:#f1f6ff}.network-ficha.multired{background:#123e32;border-color:#36a779}.ficha-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:12px}.network-ficha .leader-header h3,.network-ficha .leader-header p{color:inherit}.network-ficha .leader-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}:host-context(.app-light) .network-ficha{background:#eaf2ff;color:#18365b}:host-context(.app-light) .network-ficha.multired{background:#e0f5e8;color:#164d35}
+
+
+/* Premium dashboard: visual-only layer */
+.dashboard-shell{--surface:#101b2d;--edge:#263751;--muted:#9fb2cb;background:radial-gradient(ellipse 540px 380px at 85% 0,#123367 0,transparent 85%),#080f1e}
+.dashboard-topbar{border:0;padding-bottom:12px}
+.dashboard-brand__symbol{border-radius:14px;box-shadow:0 5px 18px #014cff40}
+.header-icon{background:#142238;border-color:#2a3b56;border-radius:13px}
+.main-overview.overview-compact{position:relative;overflow:hidden;padding:14px 15px;border-radius:20px;background:linear-gradient(115deg,#0738b4,#164bba 55%,#102b65);border-color:#477af5;box-shadow:0 8px 24px #014cff20}
+.overview-compact:after{content:'';position:absolute;width:170px;height:170px;border:1px solid #ffffff20;border-radius:50%;right:-75px;top:-90px;box-shadow:0 0 0 18px #ffffff09,0 0 0 36px #ffffff08;pointer-events:none}
+.overview-compact .compact-greeting{font-size:19px;letter-spacing:-.035em}
+.overview-compact .client-logo{width:38px;height:38px;border-radius:12px}
+.compact-account-name{font-size:11px}.compact-slogan{padding-top:8px}
+.mobile-tabs{gap:7px;margin:12px 0}
+.mobile-tabs button{position:relative;min-height:58px;border-radius:15px;background:var(--surface);border-color:var(--edge);font-size:11px;gap:5px}
+.mobile-tabs button.tab-active{background:linear-gradient(145deg,#286aff,#014cff);box-shadow:0 5px 16px #014cff40}
+.mobile-tabs button.tab-active:after{content:'';width:15px;height:2px;border-radius:4px;background:#fff;position:absolute;bottom:4px}
+.panel-block{background:var(--surface);border-color:var(--edge);border-radius:20px;padding:16px;box-shadow:0 8px 22px #0002}
+.electoral-panel{padding:12px 9px}.electoral-panel .section-title{padding:3px 5px 5px}
+.section-title h2{font-weight:760;letter-spacing:-.035em}.eyebrow{letter-spacing:.1em;font-size:10px}
+.stat-card{position:relative;background:#14233a;border-color:#2a3e5b;border-radius:17px;padding:14px;overflow:hidden}
+.stat-card strong{font-size:clamp(22px,5.7vw,32px);letter-spacing:-.045em}
+.stat-card>span:last-child{font-size:11px;line-height:1.35;color:var(--muted)}
+.stat-icon{border-radius:11px}.stat-icon.emerald{background:#123f50;color:#69dfdb}.stat-icon.amber{background:#48341e;color:#ffc074}
+.completion-panel{border-radius:17px;background:#0c1729;border-color:var(--edge)}
+.progress-track,.bar-track{background:#253650}.progress-fill{transition:width .65s cubic-bezier(.2,.75,.25,1)}
+.bar-fill{transition:width .5s ease}
+.search-field{height:46px;border-radius:13px;background:#0c1729;border-color:#344866}
+.search-field:focus-within{border-color:#6699ff;box-shadow:0 0 0 3px #014cff20}
+.projection-row,.campaign-item,.notice-item{background:#0d192b;border-color:var(--edge);border-radius:15px}
+.ficha-action{min-height:36px;border-radius:10px;padding:8px 14px}
+.bottom-nav{background:#101d31;border-top:1px solid #314562;gap:5px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #0003}
+.bottom-nav button{border-radius:14px;min-height:48px;gap:4px}
+.bottom-nav button.selected{background:#014cff;box-shadow:0 3px 12px #014cff45}
+.drawer-panel{background:#101c30;border-color:#2b405d;overflow-y:auto}
+.drawer-panel>button{min-height:44px}.drawer-panel>button:active{background:#014cff25}
+.dashboard-shell button{transition:background-color .18s,border-color .18s,transform .16s,box-shadow .18s}
+.dashboard-shell button:active:not(:disabled){transform:scale(.97)}
+.dashboard-shell button:focus-visible{outline:2px solid #80aaff;outline-offset:2px}
+@keyframes ap-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ap-drawer{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@keyframes ap-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.dashboard-main>.panel-block,.dashboard-main>app-campaign-gallery,.network-ficha{animation:ap-enter .32s ease-out both}
+.progress-fill,.bar-fill{transform-origin:left;animation:ap-bar .65s cubic-bezier(.2,.75,.25,1) both}
+.drawer-panel{animation:ap-drawer .25s ease-out}.notifications-modal{animation:ap-enter .25s ease-out}
+:host-context(.app-light) .dashboard-shell{--surface:#fff;--edge:#dce5f2;--muted:#536780;background:radial-gradient(ellipse 500px 320px at 90% 0,#dce8ff,transparent 90%),#f2f5fb}
+:host-context(.app-light) .main-overview.overview-compact{background:linear-gradient(115deg,#e0ebff,#f8faff);border-color:#b8cff7}
+:host-context(.app-light) .header-icon{background:#fff;border-color:#dce5f2}
+:host-context(.app-light) .mobile-tabs button{background:#fff;border-color:var(--edge)}
+:host-context(.app-light) .mobile-tabs button.tab-active{background:#014cff;color:white}
+:host-context(.app-light) .panel-block{border-color:var(--edge);box-shadow:0 6px 22px #243c7010}
+:host-context(.app-light) .stat-card{background:#f5f8ff;border-color:#e0e8f5}
+:host-context(.app-light) .stat-card>span:last-child{color:var(--muted)}
+:host-context(.app-light) .completion-panel,:host-context(.app-light) .projection-row,:host-context(.app-light) .campaign-item,:host-context(.app-light) .notice-item,:host-context(.app-light) .search-field{background:#f6f8fd;border-color:var(--edge)}
+:host-context(.app-light) .bottom-nav{background:#fff;border-color:#dce5f2;box-shadow:0 -5px 22px #243c7015}
+@media(max-width:380px){.mobile-tabs button{font-size:10px}.panel-block{padding:12px}.electoral-panel{padding:10px 7px}.stat-card{padding:11px}}
+@media(prefers-reduced-motion:reduce){.dashboard-shell *,.drawer-panel,.notifications-modal{animation:none!important;transition:none!important}}

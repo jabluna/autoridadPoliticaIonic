@@ -175,7 +175,7 @@
         <button (click)="navigateMenu('/medios')"><ion-icon name="folder-outline"></ion-icon> Medios</button>
         <button (click)="switchTab('galeria')"><ion-icon name="images-outline"></ion-icon> Galería</button>
         <div class="drawer-theme"><span>Apariencia</span><button type="button" (click)="toggleTheme()">{{ currentTheme() === 'dark' ? '☀ Modo claro' : '☾ Modo oscuro' }}</button></div>
-        <div class="drawer-foot"><span>{{ account?.plan }}</span><button (click)="logout()">Cerrar sesión</button></div>
+        <div class="drawer-theme"><span>Sonidos de interfaz</span><button type="button" data-silent (click)="interfaceSound.toggle()" [attr.aria-pressed]="interfaceSound.enabled()">{{interfaceSound.enabled() ? "Activados" : "Desactivados"}}</button></div><div class="drawer-foot"><span>{{ account?.plan }}</span><button (click)="logout()">Cerrar sesión</button></div>
       </div>
     </div>
   }

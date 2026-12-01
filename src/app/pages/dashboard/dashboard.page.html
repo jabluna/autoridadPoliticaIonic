@@ -79,10 +79,9 @@
             <div class="projection-list">
               @for (item of visibleProjection; track item.id) {
                 <div class="projection-row">
-                  <div class="leader-line"><strong>{{ item.nombre }}</strong><span>Matriz {{ item.matrizDirectos }}×{{ item.matrizProfundidad }} · {{ item.ciudad }}</span></div>
+                  <div class="leader-line projection-leader-head"><div class="projection-identity"><strong>{{ item.nombre }}</strong><div class="projection-meta"><span class="matrix-badge" [class.matrix-active]="item.matrizDirectos > 0 && item.matrizProfundidad > 0">Matriz <b>{{ item.matrizDirectos }}×{{ item.matrizProfundidad }}</b></span><span>{{ item.ciudad }}</span></div></div><button class="ficha-action" (click)="viewLeader(item)">Ver ficha →</button></div>
                   <div class="bar-line"><div class="bar-track"><div class="bar-fill" [style.width.%]="bar(item.votos, projectionMax)"></div></div><strong>{{ format(item.votos) }}</strong></div>
                   <div class="bar-line"><div class="bar-track"><div class="bar-fill amber-fill" [style.width.%]="bar(item.estimado, projectionMax)"></div></div><strong>{{ format(item.estimado) }}</strong></div>
-                  <button class="ficha-action" (click)="viewLeader(item)">Ver ficha →</button>
                 </div>
               } @empty { <div class="empty-state">No hay líderes con datos que coincidan con la búsqueda.</div> }
             </div>

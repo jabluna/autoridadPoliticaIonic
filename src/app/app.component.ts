@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { InterfaceSoundService } from './core/interface-sound.service';
+import { Component, inject, HostListener } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 import { AuthService } from './core/auth.service';
@@ -24,6 +25,9 @@ import { AuthService } from './core/auth.service';
  `]
 })
 export class AppComponent{
+ private sound=inject(InterfaceSoundService);
+ @HostListener('document:click',['$event']) onInterfaceClick(event:MouseEvent){if(this.showNav)this.sound.handleClick(event);}
+
  private router=inject(Router);readonly profile=inject(AuthService).profile;
  get showNav(){return !!this.profile()&&!this.router.url.startsWith('/login')&&this.router.url!=='/';}
  selected(tab:string){const u=this.router.parseUrl(this.router.url);const path=u.root.children['primary']?.segments[0]?.path;return tab==='red'?path==='mired':path==='dashboard'&&(u.queryParams['tab']||'resumen')===tab;}

@@ -146,3 +146,15 @@
 :host-context(.app-light) .network-shell .leader-grid .leader-card.multired{--card-start:#a5eacb;--card-end:#e8faf1;--card-ink:#123d30;--card-muted:#376758;--card-accent:#08734e;--tile:#ffffff88;--tile-border:#8acfb1;--orb:#08734e18}
 :host-context(.app-light) .network-shell .leader-card .leader-metrics>div:first-child b{color:#875700}
 @media(max-width:550px){.network-shell .network-panel{padding:8px}.network-shell .leader-grid{gap:9px}}
+
+/* Person cards: separate vertical action rail, never overlap personal data. */
+.network-shell .directory-item:has(.person-row-actions){display:grid;grid-template-columns:minmax(0,1fr) 36px;align-items:center;gap:10px;padding:10px}
+.network-shell .directory-item:has(.person-row-actions)>div:first-child{min-width:0;width:auto;overflow-wrap:anywhere}
+.network-shell .directory-item:has(.person-row-actions) small{white-space:normal;overflow-wrap:anywhere}
+.network-shell .directory-item .person-row-actions{position:static;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:36px;margin:0;flex:none;transform:none}
+.network-shell .person-row-actions button{display:grid;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border-radius:9px;background:#17447e;color:#dceaff;border:1px solid #5187d5}
+.network-shell .person-row-actions .person-openInviteLeader{background:#0b614b;color:#a7f3d0;border-color:#299c78}
+.network-shell .person-row-actions .person-removePerson{background:#542d3b;color:#fecaca;border-color:#a85a68}
+:host-context(.app-light) .network-shell .person-row-actions .person-editPerson{background:#e0ebff;color:#1746a0;border-color:#a8c5ee}
+:host-context(.app-light) .network-shell .person-row-actions .person-openInviteLeader{background:#dcfce7;color:#166534;border-color:#86efac}
+:host-context(.app-light) .network-shell .person-row-actions .person-removePerson{background:#fee2e2;color:#991b1b;border-color:#fca5a5}

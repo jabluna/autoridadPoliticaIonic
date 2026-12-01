@@ -504,3 +504,11 @@
 :host-context(.app-light) .projection-meta .matrix-badge{background:#e0ebff;color:#1746a0;border-color:#adc7ff}
 :host-context(.app-light) .projection-meta .matrix-active{background:#dcfce7;color:#166534;border-color:#86efac}
 @media(prefers-reduced-motion:reduce){.projection-meta .matrix-active{animation:none}}
+
+/* Leader detail uses the same orbital blue surface as the dashboard hero. */
+.dashboard-shell .leader-profile.network-ficha,.dashboard-shell .leader-profile.network-ficha.multired{background:radial-gradient(circle at calc(100% - 24px) -36px,transparent 65px,#ffffff22 66px,transparent 67px,transparent 83px,#ffffff18 84px,transparent 85px,transparent 101px,#ffffff13 102px,transparent 103px,transparent 119px,#ffffff0e 120px,transparent 121px),linear-gradient(115deg,#0738b4,#164bba 55%,#102b65);border-color:#477af5;color:#f1f5ff}
+.dashboard-shell .network-ficha .leader-header h3,.dashboard-shell .network-ficha .leader-header p,.dashboard-shell .network-ficha .ficha-top,.dashboard-shell .network-ficha .leader-metrics strong,.dashboard-shell .network-ficha .leader-metrics span{color:#f1f5ff}
+.dashboard-shell .network-ficha .leader-metrics>div,.dashboard-shell .network-ficha .completion-panel{background:#071d5940;border-color:#ffffff35;color:#f1f5ff}
+:host-context(.app-light) .dashboard-shell .leader-profile.network-ficha,:host-context(.app-light) .dashboard-shell .leader-profile.network-ficha.multired{background:radial-gradient(circle at calc(100% - 24px) -36px,transparent 65px,#014cff19 66px,transparent 67px,transparent 83px,#014cff15 84px,transparent 85px,transparent 101px,#014cff10 102px,transparent 103px),linear-gradient(115deg,#e0ebff,#f8faff);border-color:#b8cff7;color:#142c53}
+:host-context(.app-light) .dashboard-shell .network-ficha .leader-header h3,:host-context(.app-light) .dashboard-shell .network-ficha .leader-header p,:host-context(.app-light) .dashboard-shell .network-ficha .ficha-top,:host-context(.app-light) .dashboard-shell .network-ficha .leader-metrics strong,:host-context(.app-light) .dashboard-shell .network-ficha .leader-metrics span{color:#142c53}
+:host-context(.app-light) .dashboard-shell .network-ficha .leader-metrics>div,:host-context(.app-light) .dashboard-shell .network-ficha .completion-panel{background:#ffffff99;border-color:#b8cff7;color:#142c53}

@@ -111,3 +111,8 @@
 /* Refuerzo visible de identidad multinodo */
 :host-context(.app-dark) .leader-grid .leader-card.multired{background:#106d52!important;border:2px solid #39e5a8!important}
 :host-context(.app-dark) .leader-grid .leader-card:not(.multired){background:#102b51!important;border:2px solid #398fff!important}
+
+.leader-metrics .meeting-metric{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.meeting-metric b:nth-of-type(2){border-top:1px solid currentColor;padding-top:4px;margin-top:2px;width:100%;text-align:center}
+.leader-metrics .meeting-metric small{font-size:10px}
+.person-actions button{white-space:normal;flex:1}

@@ -4,7 +4,7 @@ import { ElectoralChartComponent } from './electoral-chart.component';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
-  collection, doc, getCountFromServer, getDoc, getDocs, updateDoc
+  collection, doc, getCountFromServer, getDoc, getDocs, updateDoc, query, where
 } from 'firebase/firestore';
 import { IonContent, IonIcon, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -29,7 +29,7 @@ type NetworkMetrics = {
 };
 type LeaderSummary = {
   id: string; nombre: string; ciudad: string; fotoUrl: string;
-  votos: number; estimado: number; matrizDirectos: number; matrizProfundidad: number; nivel?:number; multinodo?:boolean; puntuacion?:number;
+  votos: number; estimado: number; matrizDirectos: number; matrizProfundidad: number; nivel?:number; multinodo?:boolean; puntuacion?:number; reuniones?:number; personasReuniones?:number;
 };
 type Notice = {
   id: string; titulo: string; mensaje: string; origen: string;
@@ -267,6 +267,7 @@ export class DashboardPage implements OnInit {
               summary.matrizProfundidad = Math.max(summary.matrizProfundidad, 1);
               this.chartEntries.push({id:campaign.id+':'+own.id,t:this.dateValue(node['creadoEn']||node['createdAt']),v:votes,meta:Number(node['estimacionVotos'])||0,dept:String(node['departamento']||'Sin departamento').trim().toUpperCase(),city:String(node['ciudad']||node['municipio']||'Sin municipio').trim().toUpperCase()});
               leaderList.push(this.toLeader(campaign.id, own.id, node, votes, 0, 0));
+              try{const meetings=await getDocs(query(collection(db,...base,'reuniones'),where('responsableId','==',own.id)));const leader=leaderList[leaderList.length-1];leader.reuniones=meetings.size;leader.personasReuniones=meetings.docs.reduce((sum,d)=>sum+(Number(d.data()['cantidad'])||0),0);}catch{ /* unavailable, not zero */ }
             }
             continue;
           }
@@ -317,6 +318,7 @@ export class DashboardPage implements OnInit {
               (children.get(node.id) || []).length, Math.max(0, depthOf(node.id) - 1)
             ));
           }
+          try{const meetings=await getDocs(collection(db,...base,'reuniones'));const totals=new Map<string,{reuniones:number;personasReuniones:number}>();for(const d of meetings.docs){const data=d.data();const key=String(data['responsableId']||'');const row=totals.get(key)||{reuniones:0,personasReuniones:0};row.reuniones++;row.personasReuniones+=Number(data['cantidad'])||0;totals.set(key,row);}for(const leader of leaderList){if(leader.id.startsWith(campaign.id+':'))Object.assign(leader,totals.get(leader.id.slice(campaign.id.length+1))||{reuniones:0,personasReuniones:0});}}catch{ /* unavailable, not zero */ }
           summary.lideres += activeNodes.length;
           const rootCount = await getCountFromServer(collection(db, ...base, 'personasRaiz'));
           summary.integrantes += rootCount.data().count;

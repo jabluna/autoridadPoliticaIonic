@@ -6,6 +6,7 @@
         <div class="dashboard-brand__copy"><strong>AUTORIDAD POLÍTICA</strong><small>INTELIGENCIA ELECTORAL</small></div>
       </button>
       <div class="header-actions">
+        @if(campaigns.length){<button type="button" class="header-icon campaign-trigger" [class.picker-active]="campaignPickerOpen" (click)="campaignPickerOpen=!campaignPickerOpen" [attr.aria-expanded]="campaignPickerOpen" [attr.aria-label]="'Seleccionar campaña: '+(selectedCampaign?.nombre || '')" title="Cambiar campaña"><ion-icon name="layers-outline"></ion-icon></button>}
         <button type="button" class="header-icon theme-toggle" (click)="toggleTheme()" [attr.aria-label]="currentTheme() === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'" [attr.title]="currentTheme() === 'dark' ? 'Modo claro' : 'Modo oscuro'"><ion-icon [name]="currentTheme() === 'dark' ? 'sunny-outline' : 'moon-outline'"></ion-icon></button>
         @if (profile()?.rol === 'cliente_admin') {
           <button type="button" class="header-icon" (click)="notificationsOpen = true" aria-label="Ver notificaciones">
@@ -23,11 +24,18 @@
     </header>
 
     <main class="dashboard-main">
-      @if (campaigns.length) { <div class="campaign-picker"><label for="dashboard-campaign">Campaña</label><select id="dashboard-campaign" [ngModel]="campaignId" (ngModelChange)="changeCampaign($event)" [disabled]="loadingCampaigns || campaigns.length===1">@for(c of campaigns;track c.id){<option [value]="c.id">{{c.nombre}}</option>}</select></div> }
+      @if(campaignPickerOpen){
+        <div class="campaign-scrim" (click)="campaignPickerOpen=false"></div>
+        <section class="campaign-popover" aria-label="Seleccionar campaña" (keydown.escape)="campaignPickerOpen=false">
+          <div class="campaign-popover-head"><div><span class="eyebrow">ESPACIO DE TRABAJO</span><h2>Mis campañas</h2></div><button type="button" class="header-icon" (click)="campaignPickerOpen=false" aria-label="Cerrar selector"><ion-icon name="close-outline"></ion-icon></button></div>
+          <div class="campaign-options">@for(c of campaigns;track c.id){<button type="button" [class.current]="c.id===campaignId" [attr.aria-pressed]="c.id===campaignId" [disabled]="loadingCampaigns" (click)="pickCampaign(c.id)"><ion-icon name="layers-outline"></ion-icon><span><strong>{{c.nombre}}</strong>@if(c.id===campaignId){<small>Campaña seleccionada</small>}</span>@if(c.id===campaignId){<ion-icon name="checkmark-circle-outline"></ion-icon>}</button>}</div>
+        </section>
+      }
       @if (account) {           <section class="main-overview overview-compact" aria-label="Resumen de la cuenta">
             <div class="compact-account-row">
               @if (account?.logoURL) { <img class="client-logo" [src]="account.logoURL" alt="Logo de la cuenta"> }
               <div class="compact-account-copy"><div class="compact-greeting">Hola, <strong>{{ firstName }}</strong></div><div class="compact-account-name">{{ account.nombre || profile()?.clienteNombre }} · {{ roleLabel }}</div></div>
+              @if(selectedCampaign;as campaign){<button type="button" class="current-campaign" (click)="campaignPickerOpen=true" aria-label="Cambiar campaña">{{campaign.nombre}}</button>}
               <ion-icon class="linked-icon" name="shield-checkmark-outline" title="Cuenta vinculada" aria-label="Cuenta vinculada"></ion-icon>
             </div>
             @if (currentSlogan) { <div class="compact-slogan"><span>LEMA</span> <strong>“{{ currentSlogan }}”</strong></div> }

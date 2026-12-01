@@ -40,6 +40,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  get totalPages():number{return Math.max(1,Math.ceil(this.visibleLeaders.length/this.pageSize));}
  personPage=1;personEdit:Person|null=null;personEditBusy=false;personReadVersion=0;personReturnFocus:string|null=null;
  get visiblePeople():Person[]{const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const terms=norm(this.search.trim()).split(/\s+/).filter(Boolean);return this.people.filter(x=>{const value=norm([x.nombre,x.apellido,x.ciudad,x.departamento,x.telefono,x.email,x.identificacion,x.fechaReunion,x.lugarReunion].join(' '));return terms.every(t=>value.includes(t));});}
+ get editCities():string[]{return Object.keys(this.catalog[this.personEdit?.departamento||'']||{}).sort((a,b)=>a.localeCompare(b,'es'));}
  get personPages(){return Math.max(1,Math.ceil(this.visiblePeople.length/10));}
  get pagedPeople(){return this.visiblePeople.slice((this.personPage-1)*10,this.personPage*10);}
 

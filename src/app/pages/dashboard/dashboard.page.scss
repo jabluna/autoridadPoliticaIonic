@@ -459,3 +459,17 @@
 .mobile-tabs button.tab-active:after{display:none}
 .mobile-tabs button b{position:absolute;top:2px;right:2px;font-size:8px;padding:2px 4px}
 @media(max-width:420px){.mobile-tabs button{font-size:10px;gap:4px;padding:6px 3px;min-height:40px}.mobile-tabs button svg{width:14px;height:14px}}
+
+/* Unified compact hero: toolbar and greeting share one gradient. */
+.dashboard-hero{max-width:1180px;margin:0 auto;padding:10px 12px 12px;border:1px solid #477af5;border-radius:20px;background:radial-gradient(circle at 100% 0,#ffffff13,transparent 42%),linear-gradient(115deg,#0738b4,#164bba 55%,#102b65);color:#f1f5ff;box-shadow:0 8px 24px #014cff20}
+.dashboard-hero .dashboard-topbar{padding:0 0 7px;gap:5px}
+.dashboard-hero .brand-button{color:inherit}.dashboard-hero .dashboard-brand__copy small{color:#d0e0ff}
+.dashboard-hero .header-icon{background:#ffffff14;border-color:#ffffff35;color:#fff}
+.dashboard-hero .campaign-trigger.picker-active{background:#fff;color:#014cff}
+.hero-greeting{font-size:19px;line-height:1.2;letter-spacing:-.035em;padding-top:3px}
+.hero-slogan{font-size:12px;line-height:1.35;font-style:italic;color:#e1ebff;margin-top:3px;overflow-wrap:anywhere}
+.dashboard-main{padding-top:0}
+:host-context(.app-light) .dashboard-hero{background:linear-gradient(115deg,#e0ebff,#f8faff);border-color:#b8cff7;color:#142c53}
+:host-context(.app-light) .dashboard-hero .header-icon{background:#ffffffa0;border-color:#b8cff7;color:#174a9c}
+:host-context(.app-light) .dashboard-hero .dashboard-brand__copy small,:host-context(.app-light) .hero-slogan{color:#405675}
+@media(max-width:420px){.dashboard-hero{padding:8px 8px 10px}.dashboard-hero .header-icon{width:28px;height:32px}.dashboard-hero .dashboard-brand__symbol{width:32px;height:32px}.hero-greeting{font-size:17px}}

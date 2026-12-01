@@ -1,5 +1,6 @@
 <ion-content [fullscreen]="true" class="dashboard-screen">
   <div class="dashboard-shell">
+    <div class="dashboard-hero">
     <header class="dashboard-topbar">
       <button type="button" class="brand-button" (click)="menuOpen = true" aria-label="Abrir menú">
         <span class="dashboard-brand__symbol"><ion-icon name="menu-outline"></ion-icon></span>
@@ -22,6 +23,11 @@
         </button>
       </div>
     </header>
+    @if(account){
+      <div class="hero-greeting">Hola, <strong>{{firstName}}</strong></div>
+      @if(currentSlogan){<div class="hero-slogan">“{{currentSlogan}}”</div>}
+    }
+    </div>
 
     <main class="dashboard-main">
       @if(campaignPickerOpen){
@@ -31,17 +37,7 @@
           <div class="campaign-options">@for(c of campaigns;track c.id){<button type="button" [class.current]="c.id===campaignId" [attr.aria-pressed]="c.id===campaignId" [disabled]="loadingCampaigns" (click)="pickCampaign(c.id)"><ion-icon name="layers-outline"></ion-icon><span><strong>{{c.nombre}}</strong>@if(c.id===campaignId){<small>Campaña seleccionada</small>}</span>@if(c.id===campaignId){<ion-icon name="checkmark-circle-outline"></ion-icon>}</button>}</div>
         </section>
       }
-      @if (account) {           <section class="main-overview overview-compact" aria-label="Resumen de la cuenta">
-            <div class="compact-account-row">
-              @if (account?.logoURL) { <img class="client-logo" [src]="account.logoURL" alt="Logo de la cuenta"> }
-              <div class="compact-account-copy"><div class="compact-greeting">Hola, <strong>{{ firstName }}</strong></div><div class="compact-account-name">{{ account.nombre || profile()?.clienteNombre }} · {{ roleLabel }}</div></div>
-              @if(selectedCampaign;as campaign){<button type="button" class="current-campaign" (click)="campaignPickerOpen=true" aria-label="Cambiar campaña">{{campaign.nombre}}</button>}
-              <ion-icon class="linked-icon" name="shield-checkmark-outline" title="Cuenta vinculada" aria-label="Cuenta vinculada"></ion-icon>
-            </div>
-            @if (currentSlogan) { <div class="compact-slogan"><span>LEMA</span> <strong>“{{ currentSlogan }}”</strong></div> }
-          </section>
 
- }
       <div class="mobile-tabs" role="group" aria-label="Secciones del panel">
         <button [class.tab-active]="activeTab === 'resumen'" (click)="switchTab('resumen')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V5 M3 19H21 M7 15L12 10L16 13L21 6"/></svg>Resumen</button>
         <button [class.tab-active]="activeTab === 'lideres'" (click)="switchTab('lideres')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21V19A4 4 0 0 0 12 15H6A4 4 0 0 0 2 19V21 M9 11A4 4 0 1 0 9 3A4 4 0 0 0 9 11 M17 4A4 4 0 0 1 17 12 M22 21V19A4 4 0 0 0 18 15"/></svg>Líderes</button>

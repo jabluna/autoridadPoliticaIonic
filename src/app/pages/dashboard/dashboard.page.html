@@ -128,12 +128,12 @@
             }
             @if (selectedLeader; as leader) {
               <article class="leader-profile network-ficha" [class.multired]="leader.matrizDirectos>0">
-<div class="ficha-top"><span>Nivel {{leader.nivel || '—'}} · {{leader.multinodo!==false?'Crea red':'Sin red'}}</span><span>★ {{leader.puntuacion ?? '—'}}/10</span></div>
+<div class="ficha-top"><span>Nivel {{leader.nivel || '—'}} · {{leader.multinodo!==false?'Crea red':'Sin red'}}</span><span class="leader-rating"><small>CALIFICACIÓN</small><strong>★ {{leader.puntuacion ?? '—'}} / 10</strong></span></div>
 <div class="leader-header">@if(leader.fotoUrl){<img [src]="leader.fotoUrl" [alt]="leader.nombre" class="leader-photo">}@else{<div class="leader-initial">{{leader.nombre.slice(0,2).toUpperCase()}}</div>}<div><h3>{{leader.nombre}}</h3><p>{{leader.ciudad}}</p></div></div>
 <div class="leader-metrics"><div><strong>{{format(leader.votos)}}</strong><span>Votos</span></div><div><strong>{{leader.matrizDirectos}} × {{leader.matrizProfundidad}}</strong><span>Matriz</span></div></div>
 <div class="completion-panel"><div class="row-between"><span>Avance</span><strong>{{leader.estimado?percent(leaderProgress(leader)):'Sin meta'}}</strong></div><div class="progress-track"><div class="progress-fill" [style.width.%]="clamp(leaderProgress(leader))"></div></div></div>
 <div class="leader-metrics"><div><strong>{{format(leader.estimado)}}</strong><span>Estimado</span></div><div><strong>{{format(leader.estimado-leader.votos)}}</strong><span>Diferencia</span></div></div>
-<button class="ficha-action" (click)="openLeaderNetwork(leader)">Ver red →</button></article>
+<div class="leader-metrics meeting-ficha"><div><strong>{{leader.reuniones === undefined ? '—' : format(leader.reuniones)}}</strong><span>No. de reuniones</span></div><div><strong>{{leader.personasReuniones === undefined ? '—' : format(leader.personasReuniones)}}</strong><span>Personas registradas</span></div></div><button class="ficha-action" (click)="openLeaderNetwork(leader)">Ver red →</button></article>
 }
 </section>
         }

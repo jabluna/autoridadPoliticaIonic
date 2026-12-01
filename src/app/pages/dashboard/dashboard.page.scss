@@ -484,3 +484,9 @@
 :host-context(.app-light) .dashboard-hero{background:radial-gradient(circle at calc(100% - 24px) -36px,transparent 65px,#014cff19 66px,transparent 67px,transparent 83px,#014cff15 84px,transparent 85px,transparent 101px,#014cff10 102px,transparent 103px,transparent 119px,#014cff0c 120px,transparent 121px),linear-gradient(115deg,#e0ebff,#f8faff)}
 :host-context(.app-light) .mobile-tabs{background:#f2f5fb;box-shadow:0 5px 10px #243c7010}
 @media(max-width:380px){.hero-welcome{gap:6px}.hero-welcome .hero-greeting{font-size:14px}.hero-welcome .hero-slogan{font-size:10px}}
+
+/* Five multired indicators with the hero's orbital gradient. */
+.stats-grid .stat-card{background:radial-gradient(circle at 105% -20%,transparent 44px,#ffffff20 45px,transparent 46px,transparent 57px,#ffffff14 58px,transparent 59px,transparent 70px,#ffffff10 71px,transparent 72px),linear-gradient(135deg,#103b9b,#122b61 65%,#101f40);border-color:#3a63b0;color:#f5f8ff}
+.stats-grid .stat-card>span:last-child{color:#d0dfff}
+:host-context(.app-light) .stats-grid .stat-card{background:radial-gradient(circle at 105% -20%,transparent 44px,#014cff20 45px,transparent 46px,transparent 57px,#014cff15 58px,transparent 59px,transparent 70px,#014cff10 71px,transparent 72px),linear-gradient(135deg,#dce9ff,#f5f8ff);border-color:#b9cff4}
+:host-context(.app-light) .stats-grid .stat-card>span:last-child{color:#405675}

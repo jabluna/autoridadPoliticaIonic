@@ -473,3 +473,14 @@
 :host-context(.app-light) .dashboard-hero .header-icon{background:#ffffffa0;border-color:#b8cff7;color:#174a9c}
 :host-context(.app-light) .dashboard-hero .dashboard-brand__copy small,:host-context(.app-light) .hero-slogan{color:#405675}
 @media(max-width:420px){.dashboard-hero{padding:8px 8px 10px}.dashboard-hero .header-icon{width:28px;height:32px}.dashboard-hero .dashboard-brand__symbol{width:32px;height:32px}.hero-greeting{font-size:17px}}
+
+
+/* Orbital detail, compact greeting and persistent section navigation. */
+.dashboard-hero{background:radial-gradient(circle at calc(100% - 24px) -36px,transparent 65px,#ffffff22 66px,transparent 67px,transparent 83px,#ffffff18 84px,transparent 85px,transparent 101px,#ffffff13 102px,transparent 103px,transparent 119px,#ffffff0e 120px,transparent 121px),linear-gradient(115deg,#0738b4,#164bba 55%,#102b65)}
+.hero-welcome{display:flex;align-items:baseline;gap:8px;min-width:0;padding-top:3px}
+.hero-welcome .hero-greeting{font-size:15px;flex:none;padding:0;white-space:nowrap}
+.hero-welcome .hero-slogan{font-size:10px;line-height:1.3;margin:0;min-width:0;flex:1}
+.mobile-tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:#080f1e;padding:6px 0;margin:3px 0 7px;box-shadow:0 5px 10px #080f1e30}
+:host-context(.app-light) .dashboard-hero{background:radial-gradient(circle at calc(100% - 24px) -36px,transparent 65px,#014cff19 66px,transparent 67px,transparent 83px,#014cff15 84px,transparent 85px,transparent 101px,#014cff10 102px,transparent 103px,transparent 119px,#014cff0c 120px,transparent 121px),linear-gradient(115deg,#e0ebff,#f8faff)}
+:host-context(.app-light) .mobile-tabs{background:#f2f5fb;box-shadow:0 5px 10px #243c7010}
+@media(max-width:380px){.hero-welcome{gap:6px}.hero-welcome .hero-greeting{font-size:14px}.hero-welcome .hero-slogan{font-size:10px}}

@@ -154,12 +154,7 @@
       }
     </main>
 
-    <nav class="bottom-nav" aria-label="Navegación principal">
-      <button type="button" [class.selected]="activeTab === 'resumen'" (click)="switchTab('resumen')"><ion-icon name="grid-outline"></ion-icon><span>Dashboard</span></button>
-      <button type="button" [class.selected]="activeTab === 'lideres'" (click)="switchTab('lideres')"><ion-icon name="people-outline"></ion-icon><span>Líderes</span></button>
-      <button type="button" (click)="navigateMenu('/mired')"><ion-icon name="people-outline"></ion-icon><span>Mi red</span></button>
-      @if (profile()?.rol === 'cliente_admin') { <button type="button" [class.selected]="activeTab === 'avisos'" (click)="switchTab('avisos')"><ion-icon name="notifications-outline"></ion-icon><span>Notificaciones</span></button> }
-    </nav>
+    
 
     <footer class="dashboard-footer">Autoridad Política · Android e iOS</footer>
   </div>
@@ -170,7 +165,7 @@
         <div class="drawer-header"><strong>AUTORIDAD POLÍTICA</strong><button (click)="menuOpen = false" aria-label="Cerrar menú"><ion-icon name="close-outline"></ion-icon></button></div>
         <p>{{ profile()?.nombre }}</p>
         <div class="drawer-section-title">PRINCIPAL</div>
-        <button (click)="switchTab('resumen')"><ion-icon name="grid-outline"></ion-icon> Dashboard</button>
+        <button (click)="switchTab('resumen')"><ion-icon name="grid-outline"></ion-icon> Home</button>
         @if (profile()?.rol === 'cliente_admin') { <button (click)="navigateMenu('/configuracion-campana')"><ion-icon name="settings-outline"></ion-icon> Configuración de campañas</button> }
         <button (click)="navigateMenu('/mired')"><ion-icon name="people-outline"></ion-icon> Mi red</button>
         <button (click)="navigateMenu('/invitaciones')"><ion-icon name="mail-outline"></ion-icon> Invitaciones a campañas</button>

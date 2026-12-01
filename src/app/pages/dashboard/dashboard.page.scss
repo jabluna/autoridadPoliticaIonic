@@ -450,3 +450,12 @@
 :host-context(.app-light) .campaign-popover{background:#fff;border-color:#d2dff2}:host-context(.app-light) .campaign-options button{background:#f5f8ff;color:#18365b;border-color:#dce5f2}:host-context(.app-light) .campaign-options button.current{background:#e7efff;border-color:#6796ff}:host-context(.app-light) .campaign-options button small{color:#345b9a}:host-context(.app-light) .current-campaign{background:#dce8ff;border-color:#b7cef5}
 @media(max-width:420px){.header-actions{gap:3px}.header-icon{width:30px;height:34px;font-size:17px}.dashboard-brand__symbol{width:34px;height:34px}.dashboard-brand__copy strong{font-size:9px}.dashboard-brand__copy small{display:none}.brand-button{gap:5px}.dashboard-topbar{gap:5px}}
 @media(prefers-reduced-motion:reduce){.campaign-popover{animation:none}}
+
+
+/* Compact tabs: icon and label on the same horizontal line. */
+.mobile-tabs{gap:6px;margin:9px 0}
+.mobile-tabs button{flex-direction:row;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:7px 4px;font-size:11px;line-height:1.15;border-radius:12px}
+.mobile-tabs button svg{width:16px;height:16px;flex-shrink:0}
+.mobile-tabs button.tab-active:after{display:none}
+.mobile-tabs button b{position:absolute;top:2px;right:2px;font-size:8px;padding:2px 4px}
+@media(max-width:420px){.mobile-tabs button{font-size:10px;gap:4px;padding:6px 3px;min-height:40px}.mobile-tabs button svg{width:14px;height:14px}}

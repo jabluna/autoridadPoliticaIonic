@@ -158,3 +158,11 @@
 :host-context(.app-light) .network-shell .person-row-actions .person-editPerson{background:#e0ebff;color:#1746a0;border-color:#a8c5ee}
 :host-context(.app-light) .network-shell .person-row-actions .person-openInviteLeader{background:#dcfce7;color:#166534;border-color:#86efac}
 :host-context(.app-light) .network-shell .person-row-actions .person-removePerson{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+
+.consolidated-trigger{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px;border-radius:12px;background:#014cff;color:#fff;border:0;font-weight:600;margin:8px 0}
+.consolidated-actions{display:flex;gap:8px;margin-bottom:8px}
+.consolidated-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid #6785ac55;border-radius:12px;margin-bottom:10px;animation:filter-enter .2s ease-out}
+.consolidated-filters label{display:grid;gap:4px;font-size:11px;min-width:0}
+.consolidated-filters input,.consolidated-filters select{box-sizing:border-box;width:100%;min-width:0;padding:7px;border:1px solid #6785ac66;border-radius:7px;background:transparent;color:inherit;font:inherit}
+@keyframes filter-enter{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.consolidated-filters{animation:none}}

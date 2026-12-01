@@ -1,8 +1,9 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, OnInit } from '@angular/core';
 import { GalleryComponent } from './gallery.component';
 import { ElectoralChartComponent } from './electoral-chart.component';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import {
   collection, doc, getCountFromServer, getDoc, getDocs, updateDoc, query, where
 } from 'firebase/firestore';
@@ -116,7 +117,8 @@ export class DashboardPage implements OnInit {
   pickCampaign(id:string):void { this.campaignPickerOpen=false; if(id!==this.campaignId)this.changeCampaign(id); }
   activeTab: 'resumen' | 'lideres' | 'avisos' | 'galeria' | 'escrutinio' | 'potencial' = 'resumen';
 
-  constructor(private readonly access: AuthService, private readonly router: Router, readonly theme: ThemeService) {
+  constructor(private readonly access: AuthService, private readonly router: Router, readonly theme: ThemeService, private readonly route: ActivatedRoute) {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params=>{const tab=params.get('tab');if(tab==='lideres'||tab==='galeria'||tab==='escrutinio'||tab==='potencial'||(tab==='avisos'&&this.profile()?.rol==='cliente_admin'))this.activeTab=tab;else this.activeTab='resumen';});
     addIcons({
       checkmarkCircleOutline, gridOutline, layersOutline, logOutOutline,
       peopleOutline, shieldCheckmarkOutline, notificationsOutline, refreshOutline,
@@ -196,6 +198,7 @@ export class DashboardPage implements OnInit {
   navigateMenu(path: string): void { this.menuOpen = false; void this.router.navigateByUrl(path); }
   switchTab(tab: 'resumen' | 'lideres' | 'avisos' | 'galeria' | 'escrutinio' | 'potencial'): void {
     this.activeTab = tab;
+    void this.router.navigate([], {relativeTo:this.route,queryParams:{tab},queryParamsHandling:'merge',replaceUrl:true});
     this.menuOpen = false;
   }
 

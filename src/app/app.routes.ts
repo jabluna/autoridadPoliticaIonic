@@ -9,7 +9,7 @@ export const routes: Routes = [
   { path: 'mired', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/mired/mired.page').then(m => m.MiRedPage) },
   { path: 'invitaciones', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/pending-section/pending-section.page').then(m => m.PendingSectionPage) },
   { path: 'evolucion-historica', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/pending-section/pending-section.page').then(m => m.PendingSectionPage) },
-  { path: 'autorizaciones-gestion', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/pending-section/pending-section.page').then(m => m.PendingSectionPage) },
+  { path: 'autorizaciones-gestion', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/autorizaciones-gestion/autorizaciones-gestion.page').then(m => m.AutorizacionesGestionPage) },
   { path: 'medios', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/pending-section/pending-section.page').then(m => m.PendingSectionPage) },
   { path: 'galeria', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/pending-section/pending-section.page').then(m => m.PendingSectionPage) },
   { path: '**', redirectTo: 'login' }

@@ -170,3 +170,11 @@
 .network-title{padding:14px 0 12px;text-align:center}
 .network-title h1{margin:0;font-size:clamp(21px,5.5vw,32px);font-weight:800;line-height:1.2;overflow-wrap:anywhere;color:inherit}
 .network-title h1 span{color:var(--apgan)}
+
+.network-shell .leader-card.multired .network-rating{color:#754600!important;background:#fff1c7!important;border-color:#f5ce72!important;}
+.network-search-label{display:block;font-size:12px;font-weight:700;margin:9px 0 4px;color:inherit}
+.network-global-search{margin-bottom:10px}
+.network-search-results{max-height:230px;overflow:auto;border:1px solid #a88a56;border-radius:10px;padding:6px;margin-top:5px}
+.network-search-results button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:10px 6px;background:transparent;color:inherit;text-align:left;border-bottom:1px solid #a88a5640;font-size:12px}
+.network-search-results button span{white-space:nowrap;font-size:11px}
+.network-search-results small{display:block;padding:8px}

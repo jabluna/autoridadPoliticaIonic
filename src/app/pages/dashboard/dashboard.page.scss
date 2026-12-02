@@ -549,18 +549,3 @@
 /* White medium-weight outline for all six dashboard tabs in dark mode. */
 :host-context(.app-dark) .mobile-tabs button,
 :host-context(.app-dark) .mobile-tabs button.tab-active{border:1.5px solid #ffffff;}
-
-/* Rich leader search results, with independent network navigation. */
-.leader-search-result{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #9b793e;border-radius:13px;background:linear-gradient(135deg,#49371b,#292219);color:#f5eddb;min-width:0}
-.leader-search-result.multired{background:linear-gradient(135deg,#087c5c,#064638);border-color:#38d9a1;color:#f0fff9}
-.leader-result-info{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:none;border:0;color:inherit;padding:0}
-.leader-result-info>strong{font-size:15px;overflow-wrap:anywhere}
-.leader-result-info>small{font-size:11px;opacity:.85}
-.leader-result-metrics{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
-.leader-result-metrics>span{display:flex;align-items:center;gap:5px;padding:5px 7px;background:#0003;border:1px solid #ffffff30;border-radius:7px;font-size:10px}
-.leader-result-metrics b{font-size:14px;color:inherit}
-.leader-result-network{display:flex;align-items:center;gap:5px;flex:none;white-space:nowrap;background:#0003;color:inherit;border:1px solid #ffffff65;border-radius:9px;padding:8px;font-size:11px;font-weight:700}
-.leader-result-network span{font-size:19px;line-height:1}
-:host-context(.app-light) .leader-search-result{background:linear-gradient(135deg,#dce9ff,#f5f8ff);border-color:#a8c5ee;color:#142c53}
-:host-context(.app-light) .leader-search-result.multired{background:linear-gradient(135deg,#a5eacb,#e8faf1);border-color:#8acfb1;color:#123d30}
-:host-context(.app-light) .leader-result-metrics>span,:host-context(.app-light) .leader-result-network{background:#ffffff99;border-color:currentColor}

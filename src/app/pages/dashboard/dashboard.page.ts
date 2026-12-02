@@ -131,6 +131,7 @@ export class DashboardPage implements OnInit {
     });
   }
 
+  canManageMedia=false;
   ngOnInit(): void { void this.loadDashboard(); }
 
   get firstName(): string { return this.profile()?.nombre.split(' ')[0] || 'Usuario'; }
@@ -211,7 +212,16 @@ export class DashboardPage implements OnInit {
     try { await this.loadDashboard(); } finally { this.refreshing = false; }
   }
 
+  private async loadMediaAuthorization():Promise<void>{
+    const p=this.profile();this.canManageMedia=p?.rol==='cliente_admin';
+    if(p?.rol!=='red_usuario'||!p.campanaId)return;
+    try{
+      const permission=await getDoc(doc(db,'clientes',p.clienteId,'campanas',p.campanaId,'autorizacionesMedios',p.uid));
+      this.canManageMedia=permission.exists()&&permission.data()['activo']===true;
+    }catch{this.canManageMedia=false;}
+  }
   private async loadDashboard(): Promise<void> {
+    void this.loadMediaAuthorization();
     const current = this.profile();
     if (!current) { this.loadingCampaigns = false; return; }
     this.loadingCampaigns = true;

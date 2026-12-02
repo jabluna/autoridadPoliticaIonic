@@ -178,3 +178,17 @@
 .network-search-results button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:10px 6px;background:transparent;color:inherit;text-align:left;border-bottom:1px solid #a88a5640;font-size:12px}
 .network-search-results button span{white-space:nowrap;font-size:11px}
 .network-search-results small{display:block;padding:8px}
+
+/* Compact sticky search controls, with an anchored animated dropdown. */
+.floating-search-tools{position:sticky;top:8px;z-index:12;display:flex;justify-content:flex-end;margin:8px 0;pointer-events:none}
+.floating-search-buttons{display:flex;gap:8px;pointer-events:auto}
+.floating-search-button{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#014cff;color:#fff;border:1px solid #ffffff80;box-shadow:0 4px 14px #0003;font-size:23px}
+.floating-search-button.active{background:#0035b8;outline:2px solid #8cb2ff;outline-offset:2px}
+.floating-search-button .mini-search{position:absolute;right:3px;bottom:3px;font-size:13px;background:#014cff;border-radius:50%;padding:2px}
+.floating-search-panel{position:absolute;top:calc(100% + 8px);right:0;width:min(100%,420px);box-sizing:border-box;padding:12px;border:1px solid #6386c0;border-radius:15px;background:#14243d;color:#fff;box-shadow:0 10px 30px #0005;pointer-events:auto;animation:network-search-enter .24s ease-out;transform-origin:top right}
+.floating-search-panel .network-global-search{margin:0}
+.floating-search-panel .network-search-label{margin:0 0 7px}
+.floating-search-panel .search{margin:0}
+:host-context(.app-light) .floating-search-panel{background:#fff;color:#14243d;border-color:#b9c9e5}
+@keyframes network-search-enter{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.floating-search-panel{animation:none}}

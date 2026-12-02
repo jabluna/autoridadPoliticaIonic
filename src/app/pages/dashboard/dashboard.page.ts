@@ -72,6 +72,7 @@ export class DashboardPage implements OnInit {
   clearChartFilters(){this.chartPeriod='all';this.chartDept='';this.chartCity='';this.chartFrom='';this.chartTo='';this.chartQuery='';this.chartLeader='';this.rebuildChart();}
   searchChartLeader(value:string){this.chartQuery=value;this.chartLeader='';const matches=this.chartMatches;if(matches.length===1)this.chartLeader=matches[0].id;this.rebuildChart();}
   clearLeaderFilter(){this.leaderQuery='';this.selectedLeaderId='';}
+  openPeopleMeetings():void { if(this.profile()?.rol==='cliente_admin') void this.router.navigate(['/mired'],{queryParams:{vista:'personas'}}); }
   openLeaderNetwork(item:LeaderSummary){void this.router.navigate(['/mired'],{queryParams:{nodo:item.id.split(':').slice(1).join(':')}});}
   changeTerritory(){this.chartCity='';this.chartLeader='';this.chartQuery='';this.rebuildChart();}
   chooseChartLeader(id:string){this.chartLeader=id;this.chartQuery=this.leaders.find(x=>x.id===id)?.nombre||'';this.rebuildChart();}

@@ -171,7 +171,7 @@
         <button (click)="navigateMenu('/invitaciones')"><ion-icon name="mail-outline"></ion-icon> Invitaciones a campañas</button>
         <button (click)="navigateMenu('/evolucion-historica')"><ion-icon name="trending-up-outline"></ion-icon> Evolución histórica</button>
         <div class="drawer-section-title">MEDIOS</div>
-        @if (profile()?.rol === 'cliente_admin') { <button (click)="navigateMenu('/autorizaciones-gestion')"><ion-icon name="shield-checkmark-outline"></ion-icon> Autorizaciones y gestión</button> }
+        @if (canManageMedia) { <button (click)="navigateMenu('/autorizaciones-gestion')"><ion-icon name="shield-checkmark-outline"></ion-icon> Autorizaciones y gestión</button> }
         <button (click)="navigateMenu('/medios')"><ion-icon name="folder-outline"></ion-icon> Medios</button>
         <button (click)="switchTab('galeria')"><ion-icon name="images-outline"></ion-icon> Galería</button>
         <div class="drawer-theme"><span>Apariencia</span><button type="button" (click)="toggleTheme()">{{ currentTheme() === 'dark' ? '☀ Modo claro' : '☾ Modo oscuro' }}</button></div>

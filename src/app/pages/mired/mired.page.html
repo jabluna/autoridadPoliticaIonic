@@ -2,14 +2,12 @@
 <div class="network-shell">
 <header class="topbar"><button class="icon-button" (click)="menuOpen=true" aria-label="Abrir menú"><ion-icon name="menu-outline"></ion-icon></button><div><strong>AUTORIDAD POLÍTICA</strong><small>GESTIÓN DE MULTIRED</small></div><button class="icon-button" (click)="load()" aria-label="Actualizar"><ion-icon name="refresh-outline"></ion-icon></button></header>
 <main>
-<section class="hero"><span class="eyebrow">CENTRO DE OPERACIONES</span><h1>Mi <em>red</em></h1><p>Explora tus líderes, sus grupos de trabajo y la comunidad vinculada a cada nodo.</p></section>
 @if(error){<div class="alert" role="alert">{{error}}</div>}
 @if(loading){<div class="loading"><ion-spinner></ion-spinner> Sincronizando la red...</div>}
 @else{
-<section class="campaign-selector"><label>CAMPAÑA ACTIVA<select [ngModel]="campaignId" (ngModelChange)="selectCampaign($event)">@for(c of campaigns;track c.id){<option [value]="c.id">{{c.nombreCampana}} · {{c.estado}}</option>}</select></label><span class="campaign-count">{{campaigns.length}} campañas</span></section>
 @if(!campaignId){<div class="empty">No hay campañas asociadas a esta cuenta.</div>}
 @else{
-<section class="summary-grid"><div><ion-icon name="people-outline"></ion-icon><span>Líderes directos</span><strong>{{format(leaders.length)}}</strong></div><div><ion-icon name="layers-outline"></ion-icon><span>Estimado directo</span><strong>{{format(totalEstimate)}}</strong></div><div><ion-icon name="person-outline"></ion-icon><span>Responsable actual</span><strong class="small-strong">{{ownerName}}</strong></div></section>
+<section class="network-title"><h1>RED de <span>{{ownerName}}</span></h1></section>
 @if(isOwner){<button class="consolidated-trigger" (click)="loadConsolidated()"> <ion-icon name="people-outline"></ion-icon> Ver reuniones y personas</button>}
 <section class="network-panel">
 <div class="panel-heading"><div><span class="eyebrow">ESTRUCTURA DE CAMPAÑA</span><h2>{{ownerName}}</h2></div><button class="back-button" (click)="parent()" [disabled]="!focusId||(!isOwner&&focusId===rootId)"><ion-icon name="chevron-back-outline"></ion-icon> Subir nivel</button></div>

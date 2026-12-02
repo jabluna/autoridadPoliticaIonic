@@ -4,7 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { IonContent, IonIcon, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { arrowBackOutline, chevronBackOutline, chevronForwardOutline, peopleOutline, personAddOutline, searchOutline, layersOutline, gridOutline, listOutline, closeOutline, refreshOutline, locationOutline, callOutline, mailOutline, menuOutline, personOutline } from 'ionicons/icons';
-import { collection, doc, getDoc, getDocs, getCountFromServer, limit, onSnapshot, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, increment, type Unsubscribe, type DocumentData, type DocumentSnapshot } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, getCountFromServer, orderBy, limit, onSnapshot, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, increment, type Unsubscribe, type DocumentData, type DocumentSnapshot } from 'firebase/firestore';
 import { AuthService } from '../../core/auth.service';
 import { db, rtdb } from '../../core/firebase';
 import { get, ref } from 'firebase/database';
@@ -35,7 +35,11 @@ export class MiRedPage implements OnInit,OnDestroy {
 
  get rootId():string|null{return this.isOwner?null:(this.profile()?.nodoId||null);}
  get selectedCampaign():Campaign|undefined{return this.campaigns.find(x=>x.id===this.campaignId);}
- get visibleLeaders():Leader[]{const q=this.search.trim().toLocaleLowerCase('es');return this.leaders.filter(x=>!q||[x.nombre,x.apellido,x.ciudad,x.email,x.telefono].some(s=>String(s||'').toLocaleLowerCase('es').includes(q)));}
+ globalSearch='';globalResults:Leader[]=[];globalSearching=false;globalSearchError='';private globalSeq=0;private globalTimer:ReturnType<typeof setTimeout>|undefined;
+ clearGlobalSearch():void{clearTimeout(this.globalTimer);this.globalSeq++;this.globalSearch='';this.globalResults=[];this.globalSearching=false;this.globalSearchError='';}
+ searchGlobal(value:string):void{this.clearGlobalSearch();this.globalSearch=value;const term=value.trim(),p=this.profile(),campaign=this.campaignId;if(term.length<2||!p||!campaign||!this.isOwner)return;const seq=this.globalSeq;this.globalSearching=true;this.globalTimer=setTimeout(async()=>{try{const nodes=collection(db,'clientes',p.clienteId,'campanas',campaign,'nodos');const variants=[...new Set([term,term.toLowerCase(),term.charAt(0).toUpperCase()+term.slice(1).toLowerCase()])];const results=await Promise.all(variants.flatMap(prefix=>['nombre','apellido'].map(field=>getDocs(query(nodes,orderBy(field),where(field,'>=',prefix),where(field,'<=',prefix+'\uf8ff'),limit(12))))));const unique=new Map<string,Leader>();for(const snap of results)for(const d of snap.docs){const n={...d.data(),id:d.id} as Leader;if(n.estado!=='inactivo')unique.set(n.id,n);}if(seq===this.globalSeq&&campaign===this.campaignId)this.globalResults=[...unique.values()].sort((a,b)=>this.fullName(a).localeCompare(this.fullName(b),'es')).slice(0,24);}catch{if(seq===this.globalSeq)this.globalSearchError='No se pudo buscar en la red.';}finally{if(seq===this.globalSeq)this.globalSearching=false;}},300);}
+ openGlobalResult(n:Leader):void{this.clearGlobalSearch();this.openNode(n.id);}
+ get visibleLeaders():Leader[]{const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const q=norm(this.search.trim());return this.leaders.filter(x=>!q||norm([this.fullName(x),x.ciudad,x.email,x.telefono].join(' ')).includes(q));}
  get pagedLeaders():Leader[]{return this.visibleLeaders.slice((this.page-1)*this.pageSize,this.page*this.pageSize);}
  get totalPages():number{return Math.max(1,Math.ceil(this.visibleLeaders.length/this.pageSize));}
  consolidated=false;filtersOpen=false;filters={departamento:'',municipio:'',responsable:'',lugar:'',desde:'',hasta:'',estado:''};
@@ -66,7 +70,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  ngOnInit():void{void this.load();void this.loadCatalog();}
  ionViewWillEnter():void{if(!this.loading)this.openRequestedNode();}
  private openRequestedNode():void{if(this.route.snapshot.queryParamMap.get('vista')==='personas'&&this.isOwner){if(!this.consolidated&&this.campaignId)void this.loadConsolidated();return;}const id=this.route.snapshot.queryParamMap.get('nodo');if(id&&(this.isOwner||id===this.rootId))this.openNode(id);}
- ngOnDestroy():void{this.clearBranch();this.subscriptions.forEach(u=>u());}
+ ngOnDestroy():void{this.clearGlobalSearch();this.clearBranch();this.subscriptions.forEach(u=>u());}
  private clearBranch():void{this.branchSubs.forEach(u=>u());this.branchSubs=[];}
  async load():Promise<void>{
   const p=this.profile();if(!p){this.error='No hay sesión activa.';this.loading=false;return;}
@@ -108,7 +112,7 @@ export class MiRedPage implements OnInit,OnDestroy {
   },()=>{this.error='No se pudieron cargar las reuniones.';}));
   this.openNode(this.rootId);
  }
- openNode(id:string|null):void{
+ openNode(id:string|null):void{this.clearGlobalSearch();
   const p=this.profile();if(!p||!this.campaignId)return;
   if(!this.isOwner&&id===null)return;
   this.clearBranch();this.focusId=id;this.focus=null;this.leaders=[];this.people=[];this.page=1;this.search='';this.view='grafica';this.branchLoading=true;this.error='';

@@ -107,7 +107,7 @@
           </section>
         }
 
-        @if (activeTab === 'galeria') { <app-campaign-gallery [clienteId]="profile()?.clienteId || ''" [campaignId]="campaignId" [dark]="currentTheme() === 'dark'"></app-campaign-gallery> }
+        @if (activeTab === 'galeria') { <button type="button" class="downloadable-media-action" (click)="navigateMenu('/medios')"><ion-icon name="folder-outline"></ion-icon> Ver medios descargables <span aria-hidden="true">→</span></button><app-campaign-gallery [clienteId]="profile()?.clienteId || ''" [campaignId]="campaignId" [dark]="currentTheme() === 'dark'"></app-campaign-gallery> }
         @if (activeTab === 'escrutinio' || activeTab === 'potencial') {
           <section class="panel-block"><h2>{{ activeTab === 'escrutinio' ? 'Escrutinio en vivo' : 'Potencial electoral' }}</h2><p class="section-subtitle">Sección pendiente de configuración.</p></section>
         }

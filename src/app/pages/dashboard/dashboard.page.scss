@@ -552,3 +552,5 @@
 
 /* Match the leader rating palette on the full-width network action. */
 .network-ficha > .ficha-action{width:100%;align-self:stretch;box-sizing:border-box;background:#fff1c7;color:#754600;border:1px solid #f5ce72;}
+
+.downloadable-media-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:13px;margin:0 0 12px;border:1px solid #f5ce72;border-radius:12px;background:#fff1c7;color:#754600;font-size:13px;font-weight:800}.downloadable-media-action ion-icon{font-size:19px}.downloadable-media-action span{margin-left:auto}

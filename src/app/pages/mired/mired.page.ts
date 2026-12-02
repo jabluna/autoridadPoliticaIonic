@@ -65,7 +65,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  label(id:string):string{return this.labels[id]?.nombre||'Sin etiqueta';}
  ngOnInit():void{void this.load();void this.loadCatalog();}
  ionViewWillEnter():void{if(!this.loading)this.openRequestedNode();}
- private openRequestedNode():void{const id=this.route.snapshot.queryParamMap.get('nodo');if(id&&(this.isOwner||id===this.rootId))this.openNode(id);}
+ private openRequestedNode():void{if(this.route.snapshot.queryParamMap.get('vista')==='personas'&&this.isOwner){if(!this.consolidated&&this.campaignId)void this.loadConsolidated();return;}const id=this.route.snapshot.queryParamMap.get('nodo');if(id&&(this.isOwner||id===this.rootId))this.openNode(id);}
  ngOnDestroy():void{this.clearBranch();this.subscriptions.forEach(u=>u());}
  private clearBranch():void{this.branchSubs.forEach(u=>u());this.branchSubs=[];}
  async load():Promise<void>{

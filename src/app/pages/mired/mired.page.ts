@@ -35,10 +35,12 @@ export class MiRedPage implements OnInit,OnDestroy {
 
  get rootId():string|null{return this.isOwner?null:(this.profile()?.nodoId||null);}
  get selectedCampaign():Campaign|undefined{return this.campaigns.find(x=>x.id===this.campaignId);}
+ searchMode:'global'|'local'|null=null;
+ toggleSearch(mode:'global'|'local'):void{const next=this.searchMode===mode?null:mode;this.clearGlobalSearch();this.search='';this.page=1;this.personPage=1;this.searchMode=next;}
  globalSearch='';globalResults:Leader[]=[];globalSearching=false;globalSearchError='';private globalSeq=0;private globalTimer:ReturnType<typeof setTimeout>|undefined;
  clearGlobalSearch():void{clearTimeout(this.globalTimer);this.globalSeq++;this.globalSearch='';this.globalResults=[];this.globalSearching=false;this.globalSearchError='';}
  searchGlobal(value:string):void{this.clearGlobalSearch();this.globalSearch=value;const term=value.trim(),p=this.profile(),campaign=this.campaignId;if(term.length<2||!p||!campaign||!this.isOwner)return;const seq=this.globalSeq;this.globalSearching=true;this.globalTimer=setTimeout(async()=>{try{const nodes=collection(db,'clientes',p.clienteId,'campanas',campaign,'nodos');const variants=[...new Set([term,term.toLowerCase(),term.charAt(0).toUpperCase()+term.slice(1).toLowerCase()])];const results=await Promise.all(variants.flatMap(prefix=>['nombre','apellido'].map(field=>getDocs(query(nodes,orderBy(field),where(field,'>=',prefix),where(field,'<=',prefix+'\uf8ff'),limit(12))))));const unique=new Map<string,Leader>();for(const snap of results)for(const d of snap.docs){const n={...d.data(),id:d.id} as Leader;if(n.estado!=='inactivo')unique.set(n.id,n);}if(seq===this.globalSeq&&campaign===this.campaignId)this.globalResults=[...unique.values()].sort((a,b)=>this.fullName(a).localeCompare(this.fullName(b),'es')).slice(0,24);}catch{if(seq===this.globalSeq)this.globalSearchError='No se pudo buscar en la red.';}finally{if(seq===this.globalSeq)this.globalSearching=false;}},300);}
- openGlobalResult(n:Leader):void{this.clearGlobalSearch();this.openNode(n.id);}
+ openGlobalResult(n:Leader):void{this.searchMode=null;this.clearGlobalSearch();this.openNode(n.id);}
  get visibleLeaders():Leader[]{const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const q=norm(this.search.trim());return this.leaders.filter(x=>!q||norm([this.fullName(x),x.ciudad,x.email,x.telefono].join(' ')).includes(q));}
  get pagedLeaders():Leader[]{return this.visibleLeaders.slice((this.page-1)*this.pageSize,this.page*this.pageSize);}
  get totalPages():number{return Math.max(1,Math.ceil(this.visibleLeaders.length/this.pageSize));}

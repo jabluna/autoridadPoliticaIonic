@@ -121,13 +121,7 @@
               } @else {
                 <div style="display:grid;gap:6px;margin:8px 0">
                   @for (item of filteredLeaders; track item.id) {
-                    <article class="leader-search-result" [class.multired]="item.matrizDirectos > 0">
-                      <button type="button" class="leader-result-info" (click)="selectLeader(item)" aria-label="Ver ficha de {{item.nombre}}">
-                        <strong>{{item.nombre}}</strong><small>{{item.ciudad}}</small>
-                        <span class="leader-result-metrics"><span>Matriz <b>{{item.matrizDirectos}} × {{item.matrizProfundidad}}</b></span><span>Votos <b>{{format(item.votos)}}</b></span></span>
-                      </button>
-                      <button type="button" class="leader-result-network" (click)="openLeaderNetwork(item)" aria-label="Ver red de {{item.nombre}}">Ver red <span aria-hidden="true">→</span></button>
-                    </article>
+                    <button type="button" class="notice-item" (click)="selectLeader(item)"><strong>{{item.nombre}}</strong><small>{{item.ciudad}}</small></button>
                   } @empty { <div class="empty-state">No se encontraron líderes.</div> }
                 </div>
               }

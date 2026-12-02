@@ -31,3 +31,6 @@
 :host-context(.app-light) .place{border-color:var(--apgiv);color:var(--apgiw)}
 :host-context(.app-light) .side-menu{background:#fff;border-color:var(--apgem)}
 :host-context(.app-light) .side-menu>button{background:var(--apgix);color:var(--apgiy);border-color:var(--apgiz)}
+
+/* Gold campaign accent, consistent with the dashboard. */
+.primary-btn,.stepper span.current{background:#e9b660;color:#30200c}.hero h1 em,.eyebrow,.card-symbol,.stats strong{color:#e9b660}.card-symbol{background:#e9b66020}.modal-body input:focus,.modal-body select:focus{border-color:#e9b660}:host-context(.app-light) .hero h1 em,:host-context(.app-light) .eyebrow,:host-context(.app-light) .card-symbol,:host-context(.app-light) .stats strong{color:#875715}:host-context(.app-light) .card-symbol{background:#fff1c7}

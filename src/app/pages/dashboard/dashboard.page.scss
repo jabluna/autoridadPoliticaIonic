@@ -549,3 +549,6 @@
 /* White medium-weight outline for all six dashboard tabs in dark mode. */
 :host-context(.app-dark) .mobile-tabs button,
 :host-context(.app-dark) .mobile-tabs button.tab-active{border:1.5px solid #ffffff;}
+
+/* Match the leader rating palette on the full-width network action. */
+.network-ficha > .ficha-action{width:100%;align-self:stretch;box-sizing:border-box;background:#fff1c7;color:#754600;border:1px solid #f5ce72;}

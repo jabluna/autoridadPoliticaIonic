@@ -262,17 +262,19 @@ export class MiRedPage implements OnInit,OnDestroy {
  async loadCatalog():Promise<void>{try{const s=await get(ref(rtdb,'MUNICIPIOPUESTOS'));this.catalog=s.exists()?s.val():{};}catch{this.catalogError='No se pudieron cargar los departamentos y municipios.';}}
  openPersonForm(n:Leader):void{
   if(!this.isOwner){this.message='Los registros de comunidad requieren autorización del administrador.';return;}
-  this.actionsFor=null;this.personOwner=n.id==='gerencia'?null:n.id;this.selectedMeetingId='';const active=this.meetingsData.find(x=>x.responsableId===this.personOwner&&x.estado==='activa');
+  this.actionsFor=null;this.personOwner=n.id==='gerencia'?null:n.id;this.selectedMeetingId='';this.meetingMode=null;this.meetingQuery='';const active=undefined as (typeof this.meetingsData)[number]|undefined;
   const date=new Date();const localDate=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
   this.personForm={nombre:'',apellido:'',email:'',telefono:'',identificacion:'',departamento:active?.departamento||'',ciudad:active?.ciudad||'',etiquetaId:'',observaciones:'',fechaReunion:active?.fecha||localDate,lugarReunion:active?.lugar||''};
   this.personFormOpen=true;this.error='';this.message='';
  }
- selectedMeetingId='';
+ meetingMode:'create'|'join'|null=null;meetingQuery='';selectedMeetingId='';
+ chooseMeetingMode(mode:'create'|'join'){this.meetingMode=mode;this.selectedMeetingId='';this.meetingQuery='';this.personForm={...this.personForm,lugarReunion:'',departamento:'',ciudad:''};}
+ get matchingMeetings(){const q=this.meetingQuery.trim().toLowerCase();return q.length>=2?this.availableMeetings.filter(m=>m.lugar.toLowerCase().includes(q)):[];}
  get availableMeetings(){return this.meetingsData.filter(x=>x.estado==='activa');}
- get activePersonMeeting(){return this.selectedMeetingId?this.meetingsData.find(x=>x.id===this.selectedMeetingId):this.availableMeetings.find(x=>x.responsableId===this.personOwner);}
+ get activePersonMeeting(){return this.selectedMeetingId?this.meetingsData.find(x=>x.id===this.selectedMeetingId):undefined;}
  get ownsMeeting(){return !!this.activePersonMeeting&&this.activePersonMeeting.responsableId===this.personOwner;}
  loadMeeting(id:string){this.selectedMeetingId=id;const m=this.activePersonMeeting;if(m){this.personForm={...this.personForm,fechaReunion:m.fecha,lugarReunion:m.lugar,departamento:m.departamento,ciudad:m.ciudad};}}
- leaveMeeting(){this.selectedMeetingId='';this.personFormOpen=false;}
+ leaveMeeting(){this.selectedMeetingId='';this.meetingMode=null;this.meetingQuery='';this.personFormOpen=false;}
  async createMeeting(){const p=this.profile(),f=this.personForm;if(!p||!this.isOwner||this.personBusy||this.activePersonMeeting||!f.lugarReunion.trim()||!f.fechaReunion||!f.departamento||!f.ciudad)return;this.personBusy=true;try{const m=doc(collection(db,'clientes',p.clienteId,'campanas',this.campaignId,'reuniones'));await setDoc(m,{responsableId:this.personOwner,fecha:f.fechaReunion,lugar:f.lugarReunion.trim(),departamento:f.departamento,ciudad:f.ciudad,estado:'activa',cantidad:0,aportes:{},creadoEn:serverTimestamp()});this.selectedMeetingId=m.id;}catch(e){this.error=String(e);}finally{this.personBusy=false;}}
  meetingPage=1;meetingFilter={departamento:'',ciudad:'',lider:'',nombre:''};selectedMeetingFilter='';
  get filteredMeetings(){const f=this.meetingFilter;const match=(a:string,b:string)=>a.toLowerCase().includes(b.trim().toLowerCase());return this.meetingsData.filter(m=>{const rows=this.people.filter(p=>p.reunionId===m.id);return match(m.departamento||rows[0]?.departamento||'',f.departamento)&&match(m.ciudad||rows[0]?.ciudad||'',f.ciudad)&&match(m.lugar,f.nombre)&&(!f.lider||rows.some(p=>match(p.responsableNombre||'',f.lider))||this.leaders.some(l=>l.id===m.responsableId&&match(this.fullName(l),f.lider))||(!m.responsableId&&match(this.rootName,f.lider)));}).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.created-a.created);}
@@ -282,7 +284,7 @@ export class MiRedPage implements OnInit,OnDestroy {
 
  async finishMeeting():Promise<void>{const p=this.profile(),active=this.activePersonMeeting;if(!p||!this.isOwner||!active||!this.ownsMeeting||active.estado!=='activa'||this.personBusy)return;this.personBusy=true;this.error='';try{await updateDoc(doc(db,'clientes',p.clienteId,'campanas',this.campaignId,'reuniones',active.id),{estado:'finalizada',finalizadaEn:serverTimestamp()});this.personFormOpen=false;this.message='Reunión finalizada.';}catch(e){this.error=e instanceof Error?e.message:'No se pudo finalizar la reunión.';}finally{this.personBusy=false;}}
  async savePerson():Promise<void>{
-  const p=this.profile(),f=this.personForm,owner=this.personOwner;
+  const p=this.profile(),f=this.personForm,owner=this.activePersonMeeting?.responsableId??null;const registrarId=this.personOwner;
   if(!p||!this.campaignId||this.personBusy)return;
   if(!this.isOwner){this.error='No tienes permisos para registrar personas.';return;}
   if(!f.nombre.trim()||!f.apellido.trim()){this.error='Nombre y apellido son obligatorios.';return;}
@@ -298,7 +300,7 @@ export class MiRedPage implements OnInit,OnDestroy {
    const meetingDoc=doc(meetings,active.id);await runTransaction(db,async batch=>{const snapshot=await batch.get(meetingDoc);if(!snapshot.exists()||snapshot.data()['estado']!=='activa')throw Error('La reunión ya fue finalizada.');const data=snapshot.data();const aportes={...(data['aportes']||{[String(data['responsableId']||'root')]:Number(data['cantidad']||0)})};const key=owner||'root';aportes[key]=Number(aportes[key]||0)+1;
    batch.update(meetingDoc,{cantidad:increment(1),aportes});
    const people=owner?collection(base,'nodos',owner,'personas'):collection(base,'personasRaiz');
-   batch.set(doc(people),{nombre:f.nombre.trim(),apellido:f.apellido.trim(),email:f.email.trim().toLowerCase(),telefono:f.telefono.trim(),identificacion:f.identificacion.trim(),departamento:f.departamento.trim(),ciudad:f.ciudad.trim(),etiquetaId:f.etiquetaId,observaciones:f.observaciones.trim(),multinodo:false,responsableId:owner,reunionId:meetingDoc.id,fechaReunion:f.fechaReunion,lugarReunion:f.lugarReunion.trim(),creadoEn:serverTimestamp(),actualizadoEn:serverTimestamp()});
+   batch.set(doc(people),{nombre:f.nombre.trim(),apellido:f.apellido.trim(),email:f.email.trim().toLowerCase(),telefono:f.telefono.trim(),identificacion:f.identificacion.trim(),departamento:f.departamento.trim(),ciudad:f.ciudad.trim(),etiquetaId:f.etiquetaId,observaciones:f.observaciones.trim(),multinodo:false,responsableId:owner,registradoPorLiderId:registrarId,reunionId:meetingDoc.id,fechaReunion:f.fechaReunion,lugarReunion:f.lugarReunion.trim(),creadoEn:serverTimestamp(),actualizadoEn:serverTimestamp()});
    for(const id of ancestors)batch.update(doc(base,'nodos',id),{votosRealesSubarbol:increment(1)});
    batch.set(doc(base,'metricas','red'),{registros:increment(1)},{merge:true});
    });this.personForm={...f,nombre:'',apellido:'',email:'',telefono:'',identificacion:'',observaciones:''};this.message='Persona registrada. Puedes agregar otra.';

@@ -71,6 +71,7 @@ export class DashboardPage implements OnInit {
   get chartMatches(){const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const q=norm(this.chartQuery.trim());if(!q)return [];const ids=new Set(this.chartEntries.filter(e=>(!this.chartDept||e.dept===this.chartDept)&&(!this.chartCity||e.city===this.chartCity)).map(e=>e.id));return this.leaders.filter(x=>ids.has(x.id)&&q.split(/\s+/).every(t=>norm(x.nombre+' '+x.ciudad).includes(t))).slice(0,10);}
   clearChartFilters(){this.chartPeriod='all';this.chartDept='';this.chartCity='';this.chartFrom='';this.chartTo='';this.chartQuery='';this.chartLeader='';this.rebuildChart();}
   searchChartLeader(value:string){this.chartQuery=value;this.chartLeader='';const matches=this.chartMatches;if(matches.length===1)this.chartLeader=matches[0].id;this.rebuildChart();}
+  handleBack():boolean{if(this.menuOpen){this.menuOpen=false;return true;}if(this.campaignPickerOpen){this.campaignPickerOpen=false;return true;}if(this.notificationsOpen){this.notificationsOpen=false;return true;}if(this.activeTab==='lideres'&&this.selectedLeaderId){this.clearLeaderFilter();return true;}return false;}
   clearLeaderFilter(){this.leaderQuery='';this.selectedLeaderId='';}
   openPeopleMeetings():void { if(this.profile()?.rol==='cliente_admin') void this.router.navigate(['/mired'],{queryParams:{vista:'personas'}}); }
   openLeaderNetwork(item:LeaderSummary){void this.router.navigate(['/mired'],{queryParams:{nodo:item.id.split(':').slice(1).join(':')}});}

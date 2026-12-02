@@ -166,3 +166,7 @@
 .consolidated-filters input,.consolidated-filters select{box-sizing:border-box;width:100%;min-width:0;padding:7px;border:1px solid var(--apggk);border-radius:7px;background:transparent;color:inherit;font:inherit}
 @keyframes filter-enter{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.consolidated-filters{animation:none}}
+
+.network-title{padding:14px 0 12px;text-align:center}
+.network-title h1{margin:0;font-size:clamp(21px,5.5vw,32px);font-weight:800;line-height:1.2;overflow-wrap:anywhere;color:inherit}
+.network-title h1 span{color:var(--apgan)}

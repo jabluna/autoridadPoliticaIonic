@@ -114,9 +114,24 @@ export class MiRedPage implements OnInit,OnDestroy {
   },()=>{this.error='No se pudieron cargar las reuniones.';}));
   this.openNode(this.rootId);
  }
- openNode(id:string|null):void{this.clearGlobalSearch();
+ private backNodes:(string|null)[]=[];
+ handleBack():boolean{
+  if(this.personEdit){if(!this.personEditBusy)this.personEdit=null;return true;}
+  if(this.personFormOpen){if(!this.personBusy)this.personFormOpen=false;return true;}
+  if(this.leaderFormOpen){if(!this.leaderBusy)this.leaderFormOpen=false;return true;}
+  if(this.notesFor){this.notesFor=null;return true;}
+  if(this.actionsFor){this.actionsFor=null;return true;}
+  if(this.detail){this.detail=null;return true;}
+  if(this.menuOpen){this.menuOpen=false;return true;}
+  if(this.searchMode){this.toggleSearch(this.searchMode);return true;}
+  if(this.view==='comunidad'){this.backFromPeople();return true;}
+  if(this.backNodes.length){this.openNode(this.backNodes.pop()!,false);return true;}
+  return false;
+ }
+ openNode(id:string|null,remember=true):void{this.clearGlobalSearch();
   const p=this.profile();if(!p||!this.campaignId)return;
   if(!this.isOwner&&id===null)return;
+  if(remember&&id!==this.focusId&&!this.loading)this.backNodes.push(this.focusId);
   this.clearBranch();this.focusId=id;this.focus=null;this.leaders=[];this.people=[];this.page=1;this.search='';this.view='grafica';this.branchLoading=true;this.error='';
   const nodes=collection(db,'clientes',p.clienteId,'campanas',this.campaignId,'nodos');
   if(id){
@@ -124,7 +139,7 @@ export class MiRedPage implements OnInit,OnDestroy {
   }
   this.branchSubs.push(onSnapshot(query(nodes,where('padreId','==',id)),snap=>{this.leaders=snap.docs.map(x=>({...x.data(),id:x.id} as Leader)).filter(x=>x.estado!=='inactivo').sort((a,b)=>this.fullName(a).localeCompare(this.fullName(b),'es'));this.branchLoading=false;},()=>{this.branchLoading=false;this.error='No se pudo consultar esta rama de la red.';}));
  }
- parent():void{if(!this.focusId||(!this.isOwner&&this.focusId===this.rootId))return;this.openNode(this.focus?.padreId||null);}
+ parent():void{if(!this.focusId||(!this.isOwner&&this.focusId===this.rootId))return;this.backNodes=[];this.openNode(this.focus?.padreId||null,false);}
  showPeople():void{this.personReturnFocus=this.focusId;void this.loadPeopleFor(this.focusId);}
  openPeopleFor(n:Leader):void{this.actionsFor=null;this.personReturnFocus=this.focusId;void this.loadPeopleFor(n.id==='gerencia'?null:n.id);}
  backFromPeople(){this.consolidated=false;this.view='grafica';this.search='';this.personReadVersion++;this.peopleLoading=false;}

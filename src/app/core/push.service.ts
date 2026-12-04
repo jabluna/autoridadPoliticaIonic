@@ -13,6 +13,7 @@ export class PushService {
  private queue=Promise.resolve();
  readonly notice=signal<PushNotice|null>(null);
  readonly inbox=signal<PushNotice[]>([]);
+ get unreadCount(){return this.inbox().filter(x=>!x.leida).length;}
  private key(){return 'ap:push-inbox:'+this.uid;}
  private persist(){if(this.uid)try{localStorage.setItem(this.key(),JSON.stringify(this.inbox()));}catch{}}
  private restore(){try{this.inbox.set(JSON.parse(localStorage.getItem(this.key())||'[]'));}catch{this.inbox.set([]);}}

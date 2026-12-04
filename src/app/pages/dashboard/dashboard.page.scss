@@ -554,3 +554,6 @@
 .network-ficha > .ficha-action{width:100%;align-self:stretch;box-sizing:border-box;background:#fff1c7;color:#754600;border:1px solid #f5ce72;}
 
 .downloadable-media-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:13px;margin:0 0 12px;border:1px solid #f5ce72;border-radius:12px;background:#fff1c7;color:#754600;font-size:13px;font-weight:800}.downloadable-media-action ion-icon{font-size:19px}.downloadable-media-action span{margin-left:auto}
+
+.people-tab-label{display:block;line-height:1.15;min-width:0;text-align:center;font-size:clamp(10px,3.1vw,14px)}
+.msn-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.msn-tabs button{border:1px solid #b48b42;border-radius:12px;padding:14px 8px;background:transparent;color:inherit;font-size:14px;font-weight:700}.msn-tabs button.msn-active{background:#916519;color:white}.msn-tabs span{margin-left:4px;background:#fff;color:#805510;border-radius:20px;padding:2px 7px}.msn-actions{display:flex;gap:8px;margin:12px 0}.msn-actions button{flex:1;min-width:0;padding:10px 6px;border:1px solid #b48b42;border-radius:9px;background:transparent;color:inherit;font-size:12px}.msn-actions button:disabled{opacity:.4}

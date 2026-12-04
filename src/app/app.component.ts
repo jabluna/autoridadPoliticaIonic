@@ -1,5 +1,6 @@
+import { PushService } from './core/push.service';
 import { InterfaceSoundService } from './core/interface-sound.service';
-import { Component, inject, HostListener, ViewChild, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, effect, HostListener, ViewChild, OnInit, OnDestroy } from '@angular/core';
 import { Router, RouterLink, NavigationEnd } from '@angular/router';
 import { IonApp, IonRouterOutlet, Platform } from '@ionic/angular/standalone';
 import { Capacitor, registerPlugin } from '@capacitor/core';
@@ -16,8 +17,10 @@ import { AuthService } from './core/auth.service';
  <a routerLink="/dashboard" [queryParams]="{tab:'lideres'}" [class.selected]="selected('lideres')" [attr.aria-current]="selected('lideres')?'page':null"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M17 4a4 4 0 0 1 0 8M22 21v-3a6 6 0 0 0-4-6"/></svg>Líderes</a>
  @if(profile()?.rol==='cliente_admin'){<a routerLink="/dashboard" [queryParams]="{tab:'avisos'}" [class.selected]="selected('avisos')" [attr.aria-current]="selected('avisos')?'page':null"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>Notificaciones</a>}
  </nav><button type="button" class="floating-back" (click)="goBack()" aria-label="Atrás" title="Atrás"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>}
+ @if(showNav){@if(push.notice(); as notice){<aside class="push-banner" role="status"><button class="push-close" (click)="push.dismiss()" aria-label="Cerrar aviso">×</button><small>NUEVO MENSAJE DE CAMPAÑA</small><strong>{{notice.title}}</strong><p>{{notice.body}}</p></aside>}}
  @if(exitConfirm){<div class="exit-overlay" (click)="exitConfirm=false"><section role="alertdialog" aria-modal="true" aria-label="Confirmar salida" (click)="$event.stopPropagation()"><h2>¿Deseas salir de Autoridad Política?</h2><div><button (click)="exitConfirm=false">Cancelar</button><button (click)="exitApplication()">Salir</button></div></section></div>}</ion-app>`,
  styles:[`
+ .push-banner{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:250;background:#30271a;color:#fff1c7;border:1px solid #e9b660;border-radius:14px;padding:15px 40px 15px 15px;box-shadow:0 6px 24px #0005;animation:push-enter .25s ease-out}.push-banner small,.push-banner strong{display:block}.push-banner small{font-size:10px;color:#e9b660;margin-bottom:6px}.push-banner p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0;font-size:13px;max-height:30vh;overflow:auto}.push-close{position:absolute;right:10px;top:8px;background:transparent;color:#e9b660;font-size:24px}@keyframes push-enter{from{transform:translateY(-20px);opacity:0}to{transform:translateY(0);opacity:1}}
  .has-main-nav ion-router-outlet{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
  .main-nav{position:absolute;bottom:0;left:0;right:0;height:calc(64px + env(safe-area-inset-bottom,0px));box-sizing:border-box;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;z-index:100;background:var(--apg90);border-top:1px solid var(--apg91);box-shadow:0 -5px 20px #0003}
  .main-nav a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--apg86);text-decoration:none;font-size:10px;font-weight:600;border-radius:12px}
@@ -32,6 +35,8 @@ import { AuthService } from './core/auth.service';
  `]
 })
 export class AppComponent implements OnInit,OnDestroy{
+ readonly push=inject(PushService);
+ private pushSession=effect(()=>this.push.sync(this.profile()?.uid||null));
  @ViewChild(IonRouterOutlet) outlet?:IonRouterOutlet;
  private platform=inject(Platform);private subscriptions=new Subscription();private routeHistory:string[]=[];private goingBack=false;exitConfirm=false;
  ngOnInit(){this.subscriptions.add(this.router.events.subscribe(event=>{if(event instanceof NavigationEnd){const url=event.urlAfterRedirects;if(url.startsWith('/login')||url==='/'){this.routeHistory=[];this.exitConfirm=false;return;}if(!this.goingBack&&this.routeHistory[this.routeHistory.length-1]!==url)this.routeHistory.push(url);}}));this.subscriptions.add(this.platform.backButton.subscribeWithPriority(100,()=>{if(this.showNav)this.goBack();}));}

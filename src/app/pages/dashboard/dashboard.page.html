@@ -138,7 +138,8 @@
 </section>
         }
 
-        @if (activeTab === 'avisos' && profile()?.rol === 'cliente_admin') {
+        @if (activeTab === 'avisos') {
+<section class="panel-block"><div class="section-title"><h2>MSN y notificaciones</h2><span>{{pushInbox.unreadCount}} sin leer</span></div><div class="row-between"><button class="back-button" (click)="selectAllPush()">Seleccionar todos</button><button class="back-button" [disabled]="!selectedPushIds.length" (click)="deletePush(selectedPushIds)">Eliminar seleccionados</button></div><div class="notices-list">@for(m of pushInbox.inbox();track m.id){<div class="notice-item"><label><input type="checkbox" [checked]="selectedPushIds.includes(m.id)" (change)="togglePush(m.id)"> Seleccionar</label><button class="notice-item" (click)="pushInbox.markRead(m.id)"><strong>{{m.title}}</strong>@if(!m.leida){<span class="unread-marker"></span>}<p>{{m.body}}</p>@if(m.image){<img [src]="m.image" alt="Imagen del mensaje" style="max-width:100%;border-radius:10px">}<small>{{m.fecha ? pushDateLabel(m.fecha) : ''}}</small></button><button class="back-button" (click)="deletePush([m.id])">Eliminar</button></div>}@empty{<div class="empty-state">No hay mensajes recibidos.</div>}</div></section>
           <section class="panel-block">
             <div class="section-title"><div><span class="eyebrow">MENSAJES DE LA PLATAFORMA</span><h2>Centro de notificaciones</h2></div><span class="section-number">{{ notices.length }}</span></div>
             <div class="notices-list">

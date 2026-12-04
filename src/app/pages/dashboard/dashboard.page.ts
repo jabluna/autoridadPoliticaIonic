@@ -1,3 +1,4 @@
+import { PushService } from '../../core/push.service';
 import { InterfaceSoundService } from '../../core/interface-sound.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, OnInit } from '@angular/core';
@@ -114,6 +115,12 @@ export class DashboardPage implements OnInit {
   selectedLeaderId = '';
   projectionPage = 1;
   projectionPageSize = 5;
+  readonly pushInbox=inject(PushService);
+  selectedPushIds:string[]=[];
+  pushDateLabel(n:number){return new Date(n).toLocaleString('es-CO');}
+  togglePush(id:string){this.selectedPushIds=this.selectedPushIds.includes(id)?this.selectedPushIds.filter(x=>x!==id):[...this.selectedPushIds,id];}
+  selectAllPush(){this.selectedPushIds=this.selectedPushIds.length===this.pushInbox.inbox().length?[]:this.pushInbox.inbox().map(x=>x.id);}
+  deletePush(ids:string[]){if(ids.length&&confirm('¿Eliminar los mensajes seleccionados?')){this.pushInbox.remove(ids);this.selectedPushIds=[];}}
   notificationsOpen = false;
   menuOpen = false;
   campaignPickerOpen = false;
@@ -121,7 +128,7 @@ export class DashboardPage implements OnInit {
   activeTab: 'resumen' | 'lideres' | 'avisos' | 'galeria' | 'escrutinio' | 'potencial' = 'resumen';
 
   constructor(private readonly access: AuthService, private readonly router: Router, readonly theme: ThemeService, private readonly route: ActivatedRoute, readonly interfaceSound: InterfaceSoundService) {
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params=>{const tab=params.get('tab');if(tab==='lideres'||tab==='galeria'||tab==='escrutinio'||tab==='potencial'||(tab==='avisos'&&this.profile()?.rol==='cliente_admin'))this.activeTab=tab;else this.activeTab='resumen';});
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params=>{const tab=params.get('tab');if(tab==='lideres'||tab==='galeria'||tab==='escrutinio'||tab==='potencial'||tab==='avisos')this.activeTab=tab;else this.activeTab='resumen';});
     addIcons({
       checkmarkCircleOutline, gridOutline, layersOutline, logOutOutline,
       peopleOutline, shieldCheckmarkOutline, notificationsOutline, refreshOutline,

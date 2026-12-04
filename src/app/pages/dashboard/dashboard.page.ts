@@ -116,6 +116,7 @@ export class DashboardPage implements OnInit {
   projectionPage = 1;
   projectionPageSize = 5;
   readonly pushInbox=inject(PushService);
+  msnTab:'received'|'create'='received';
   selectedPushIds:string[]=[];
   pushDateLabel(n:number){return new Date(n).toLocaleString('es-CO');}
   togglePush(id:string){this.selectedPushIds=this.selectedPushIds.includes(id)?this.selectedPushIds.filter(x=>x!==id):[...this.selectedPushIds,id];}

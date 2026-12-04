@@ -1,7 +1,7 @@
 import { PushService } from '../../core/push.service';
 import { InterfaceSoundService } from '../../core/interface-sound.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { GalleryComponent } from './gallery.component';
 import { ElectoralChartComponent } from './electoral-chart.component';
 import { FormsModule } from '@angular/forms';

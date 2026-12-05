@@ -78,7 +78,7 @@ export class MiRedPage implements OnInit,OnDestroy {
   const p=this.profile();if(!p){this.error='No hay sesión activa.';this.loading=false;return;}
   this.loading=true;this.error='';
   try{
-   const client=await getDoc(doc(db,'clientes',p.clienteId));this.rootName=String(client.data()?.['responsable']||client.data()?.['nombreCliente']||p.clienteNombre);this.levelsAllowed=Math.max(1,Number(client.data()?.['nivelesRed']||1));
+   const client=await getDoc(doc(db,'clientes',p.clienteId));this.rootName=String(client.data()?.['responsable']||client.data()?.['nombreCliente']||p.clienteNombre);this.levelsAllowed=Number(client.data()?.['plan']?.meses??0)>0?Infinity:3;
    if(this.isOwner){const snap=await getDocs(collection(db,'clientes',p.clienteId,'campanas'));this.campaigns=snap.docs.map(x=>({id:x.id,nombreCampana:String(x.data()['nombreCampana']||x.id),estado:String(x.data()['estado']||'inactiva')}));}
    else{this.campaigns=[{id:p.campanaId||'',nombreCampana:'Mi campaña',estado:'activa'}];}
    const labelsRef=collection(db,'clientes',p.clienteId,'etiquetasNodo');
@@ -206,7 +206,7 @@ export class MiRedPage implements OnInit,OnDestroy {
     if(!rootId||!parent)throw Error('No tienes un nodo habilitado para registrar líderes.');
     const seen=new Set<string>();let cursor:string|null=parent,authorized=false;
     while(cursor){
-     if(seen.has(cursor)||seen.size>30)throw Error('Jerarquía inconsistente.');
+     if(seen.has(cursor))throw Error('Jerarquía inconsistente.');
      seen.add(cursor);
      if(cursor===rootId){authorized=true;break;}
      const ancestorSnap:DocumentSnapshot<DocumentData> = await getDoc(doc(nodes,String(cursor)));
@@ -216,13 +216,13 @@ export class MiRedPage implements OnInit,OnDestroy {
     }
     if(!authorized)throw Error('Solo puedes crear líderes dentro de tu propia red.');
    }
+   const clientPlan=await getDoc(doc(db,'clientes',p.clienteId));if(!clientPlan.exists()||clientPlan.data()['estado']==='inactivo'||clientPlan.data()['planActivo']===false)throw Error('Cliente o plan inactivo.');this.levelsAllowed=Number(clientPlan.data()['plan']?.meses??0)>0?Infinity:3;
    const level=parentLevel+1;
    if(level>this.levelsAllowed)throw Error('Se alcanzó el máximo de '+this.levelsAllowed+' niveles contratados.');
-   const siblings=await getDocs(query(nodes,where('padreId','==',parent),limit(11)));
-   if(siblings.docs.filter(d=>d.data()['estado']!=='inactivo').length>=10)throw Error('Este responsable ya tiene diez líderes directos.');
+   if(Number.isFinite(this.levelsAllowed)){const siblings=await getDocs(query(nodes,where('padreId','==',parent)));if(siblings.docs.filter(d=>d.data()['estado']!=='inactivo').length>=5)throw Error('El plan Free permite máximo 5 líderes directos por responsable.');}
    const ancestors:string[]=[],seen=new Set<string>();let cursor=parent;
    while(cursor){
-    if(seen.has(cursor)||ancestors.length>30)throw Error('Jerarquía inconsistente.');
+    if(seen.has(cursor))throw Error('Jerarquía inconsistente.');
     seen.add(cursor);ancestors.push(cursor);
     const snap:DocumentSnapshot<DocumentData>=await getDoc(doc(nodes,String(cursor)));
     const data:DocumentData|undefined=snap.data();

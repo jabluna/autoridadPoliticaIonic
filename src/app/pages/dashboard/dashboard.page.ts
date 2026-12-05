@@ -140,6 +140,8 @@ export class DashboardPage implements OnInit {
   }
 
   canManageMedia=false;
+  canAuthorizeMessages=false;
+  canSendMessages=false;
   ngOnInit(): void { void this.loadDashboard(); }
 
   get firstName(): string { return this.profile()?.nombre.split(' ')[0] || 'Usuario'; }
@@ -221,9 +223,12 @@ export class DashboardPage implements OnInit {
   }
 
   private async loadMediaAuthorization():Promise<void>{
-    const p=this.profile();this.canManageMedia=p?.rol==='cliente_admin';
+    const p=this.profile();this.canManageMedia=p?.rol==='cliente_admin';this.canAuthorizeMessages=this.canManageMedia;this.canSendMessages=this.canManageMedia;
     if(p?.rol!=='red_usuario'||!p.campanaId)return;
     try{
+      const base=['clientes',p.clienteId,'campanas',p.campanaId] as const;
+      const [delegate,sender]=await Promise.all([getDoc(doc(db,...base,'autorizadoresMensajeria',p.uid)).catch(()=>null),getDoc(doc(db,...base,'emisoresMensajeria',p.uid)).catch(()=>null)]);
+      this.canAuthorizeMessages=delegate?.data()?.['activo']===true;this.canSendMessages=sender?.data()?.['activo']===true;
       const permission=await getDoc(doc(db,'clientes',p.clienteId,'campanas',p.campanaId,'autorizacionesMedios',p.uid));
       this.canManageMedia=permission.exists()&&permission.data()['activo']===true;
     }catch{this.canManageMedia=false;}

@@ -192,3 +192,10 @@
 :host-context(.app-light) .floating-search-panel{background:#fff;color:#14243d;border-color:#b9c9e5}
 @keyframes network-search-enter{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.floating-search-panel{animation:none}}
+
+/* Consolidated meeting filters and primary people action */
+.consolidated-filters input,.consolidated-filters select{border:2px solid #fff;min-height:42px;padding:9px;}
+:host-context(.app-light) .consolidated-filters input,:host-context(.app-light) .consolidated-filters select{border-color:#756c5c;background:#fff;color:#29241b;}
+.consolidated-filters input:focus,.consolidated-filters select:focus{outline:2px solid #b48b42;outline-offset:2px;}
+.directory-item .meeting-people-button{background:#b48b42;color:#17130c;border:1px solid #d9b875;border-radius:10px;font-weight:700;padding:10px 14px;min-height:44px;flex-shrink:0;}
+:host-context(.app-light) .directory-item .meeting-people-button{background:#805719;color:#fff;border-color:#805719;}

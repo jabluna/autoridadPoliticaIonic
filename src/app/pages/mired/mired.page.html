@@ -49,7 +49,7 @@
 <label>Líder<input [(ngModel)]="meetingFilter.lider" (ngModelChange)="meetingPage=1"></label>
 <label>Nombre de reunión<input [(ngModel)]="meetingFilter.nombre" (ngModelChange)="meetingPage=1"></label>
 </div>
-<div class="directory-list">@for(m of pagedMeetings;track m.id){<div class="directory-item"><div><strong>{{m.lugar}}</strong><small>{{m.departamento}} · {{m.ciudad}} · {{m.fecha}}</small><small>{{m.estado}} · {{m.cantidad}} personas</small></div><button class="back-button" (click)="showMeeting(m.id)">Ver personas</button></div>}@empty{<div class="empty">No hay reuniones.</div>}</div>
+<div class="directory-list">@for(m of pagedMeetings;track m.id){<div class="directory-item"><div><strong>{{m.lugar}}</strong><small>{{m.departamento}} · {{m.ciudad}} · {{m.fecha}}</small><small>{{m.estado}} · {{m.cantidad}} personas</small></div><button class="back-button meeting-people-button" (click)="showMeeting(m.id)">Ver personas</button></div>}@empty{<div class="empty">No hay reuniones.</div>}</div>
 <div class="pagination"><span>{{filteredMeetings.length}} reuniones · {{meetingPage}}/{{meetingPages}}</span><div><button [disabled]="meetingPage===1" (click)="meetingPage=meetingPage-1">Anterior</button><button [disabled]="meetingPage>=meetingPages" (click)="meetingPage=meetingPage+1">Siguiente</button></div></div>
 }@else{
 @if(peopleLoading){<div class="loading"><ion-spinner></ion-spinner> Cargando personas...</div>}

@@ -13,6 +13,7 @@ export class InterfaceSoundService {
   if(!target||target.matches(':disabled,[disabled],[aria-disabled="true"],[data-silent]'))return;
   void this.play(!!target.closest('nav,.mobile-tabs'));
  }
+ async notification(){try{const ctx=this.context??=new AudioContext();if(ctx.state==='suspended')await ctx.resume();if(ctx.state!=='running')return;[660,880,1040].forEach((hz,i)=>{const t=ctx.currentTime+i*.14,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.23);});}catch{}}
  private async play(navigation=false){
   if(!this.enabled()||performance.now()-this.last<75)return;
   this.last=performance.now();

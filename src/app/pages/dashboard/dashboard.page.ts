@@ -20,7 +20,7 @@ import {
 } from 'ionicons/icons';
 import { AuthService } from '../../core/auth.service';
 import { ThemeService } from '../../core/theme.service';
-import { db } from '../../core/firebase';
+import { db, auth } from '../../core/firebase';
 
 type CampaignSummary = {
   id: string; nombre: string; corporacion: string; estado: string; lema: string;
@@ -117,6 +117,21 @@ export class DashboardPage implements OnInit {
   projectionPageSize = 5;
   readonly pushInbox=inject(PushService);
   msnTab:'received'|'create'='received';
+  sendTitle='';sendBody='';sendSearch='';sendCity='';sendDept='';sendBusy=false;sendError='';sendImage:Blob|null=null;sendPreview='';
+  sendLeaders:{uid:string;nombre:string;ciudad:string;departamento:string}[]=[];sendSelected:string[]=[];
+  sentHistory:{id:string;title:string;body:string;image:string;autorNombre:string;fecha:number;destinatarios:number;estado:string}[]=[];
+  private readonly messagingUrl='https://autoridad-politica-web.web.app/api/mensajeria';
+  get sendDepartments(){return [...new Set(this.sendLeaders.map(l=>l.departamento).filter(Boolean))].sort();}
+  get sendCities(){return [...new Set(this.sendLeaders.filter(l=>!this.sendDept||l.departamento===this.sendDept).map(l=>l.ciudad).filter(Boolean))].sort();}
+  get filteredSendLeaders(){const q=this.sendSearch.toLowerCase().trim();return this.sendLeaders.filter(l=>(!this.sendDept||l.departamento===this.sendDept)&&(!this.sendCity||l.ciudad===this.sendCity)&&(l.nombre+' '+l.ciudad).toLowerCase().includes(q));}
+  toggleSend(uid:string){this.sendSelected=this.sendSelected.includes(uid)?this.sendSelected.filter(x=>x!==uid):[...this.sendSelected,uid];}
+  selectSendResults(){this.sendSelected=[...new Set([...this.sendSelected,...this.filteredSendLeaders.map(l=>l.uid)])];}
+  async openCreateMessages(){this.msnTab='create';this.sendSelected=[];await this.loadSentMessages();}
+  private async messagingRequest(method:string,form?:FormData){const p=this.profile(),token=await auth.currentUser?.getIdToken();if(!p||!token||!this.campaignId)throw Error('Selecciona una campaña');const q=new URLSearchParams({clienteId:p.clienteId,campanaId:this.campaignId});if(form){form.set('clienteId',p.clienteId);form.set('campanaId',this.campaignId);}const res=await fetch(this.messagingUrl+'?'+q,{method,headers:{Authorization:'Bearer '+token},...(form?{body:form}:{})});const data=await res.json();if(!res.ok)throw Error(data.error||'No se pudo conectar con mensajería');return data;}
+  async loadSentMessages(){this.sendBusy=true;this.sendError='';try{const data=await this.messagingRequest('GET');this.sendLeaders=data.eligible;this.sentHistory=data.history;}catch(e){this.sendError=e instanceof Error?e.message:'Error de conexión';}finally{this.sendBusy=false;}}
+  async chooseSendImage(event:Event){const file=(event.target as HTMLInputElement).files?.[0];if(!file)return;this.sendError='';this.sendImage=null;this.sendPreview='';try{const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d')!;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();for(let q=.85;q>=.15;q-=.1){const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',q));if(blob&&blob.size<=500*1024){this.sendImage=blob;this.sendPreview=canvas.toDataURL('image/jpeg',q);return;}}throw Error('No se pudo comprimir la imagen');}catch(e){this.sendError=e instanceof Error?e.message:'Imagen no compatible';}}
+  async sendMessage(){if(this.sendBusy||!this.canSendMessages||!this.sendTitle.trim()||!this.sendBody.trim()||!this.sendSelected.length)return;if(!confirm('¿Enviar a '+this.sendSelected.length+' líderes?'))return;this.sendBusy=true;this.sendError='';try{const f=new FormData();f.set('title',this.sendTitle);f.set('body',this.sendBody);f.set('recipients',JSON.stringify(this.sendSelected));if(this.sendImage)f.set('image',this.sendImage,'mensaje.jpg');await this.messagingRequest('POST',f);this.sendTitle='';this.sendBody='';this.sendImage=null;this.sendPreview='';this.sendSelected=[];await this.loadSentMessages();}catch(e){this.sendError=e instanceof Error?e.message:'Error de envío';}finally{this.sendBusy=false;}}
+
   selectedPushIds:string[]=[];
   pushDateLabel(n:number){return new Date(n).toLocaleString('es-CO');}
   togglePush(id:string){this.selectedPushIds=this.selectedPushIds.includes(id)?this.selectedPushIds.filter(x=>x!==id):[...this.selectedPushIds,id];}

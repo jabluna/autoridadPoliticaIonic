@@ -120,7 +120,7 @@ export class DashboardPage implements OnInit {
   sendCopySelf=true;sendTitle='';sendBody='';sendSearch='';sendCity='';sendDept='';sendBusy=false;sendError='';sendImage:Blob|null=null;sendPreview='';
   sendLeaders:{uid:string;nombre:string;ciudad:string;departamento:string}[]=[];sendSelected:string[]=[];
   sentHistory:{id:string;title:string;body:string;image:string;autorNombre:string;fecha:number;destinatarios:number;estado:string}[]=[];
-  private readonly messagingUrl='https://autoridad-politica-web-1019448161527.us-central1.run.app/api/mensajeria';
+  private readonly messagingUrl='https://autoridad-politica-web--autoridadpolitica.us-central1.hosted.app/api/mensajeria';
   get sendDepartments(){return [...new Set(this.sendLeaders.map(l=>l.departamento).filter(Boolean))].sort();}
   get sendCities(){return [...new Set(this.sendLeaders.filter(l=>!this.sendDept||l.departamento===this.sendDept).map(l=>l.ciudad).filter(Boolean))].sort();}
   get matchingSendLeaders(){const q=this.sendSearch.toLowerCase().trim();return this.sendLeaders.filter(l=>(!this.sendDept||l.departamento===this.sendDept)&&(!this.sendCity||l.ciudad===this.sendCity)&&(l.nombre+' '+l.ciudad).toLowerCase().includes(q));}

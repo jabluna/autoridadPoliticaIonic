@@ -260,7 +260,7 @@ export class DashboardPage implements OnInit {
     this.loadingCampaigns = true;
     this.warning = '';
     try {
-      const client = await getDoc(doc(db, 'clientes', current.clienteId));
+      const [client,campaignsSnapshot,linked] = await Promise.all([getDoc(doc(db, 'clientes', current.clienteId)),current.rol==='cliente_admin'?getDocs(collection(db,'clientes',current.clienteId,'campanas')):Promise.resolve(null),current.rol==='red_usuario'&&current.campanaId?getDoc(doc(db,'clientes',current.clienteId,'campanas',current.campanaId)):Promise.resolve(null)]);
       if (!client.exists()) throw new Error('No se encontró la cuenta del cliente.');
       const data = client.data();
       this.account = {
@@ -271,13 +271,9 @@ export class DashboardPage implements OnInit {
         logoURL: String(data['logoURL'] || '')
       };
 
-      const campaignsSnapshot = current.rol === 'cliente_admin'
-        ? await getDocs(collection(db, 'clientes', current.clienteId, 'campanas'))
-        : null;
       let campaigns: Array<Record<string, unknown>> = campaignsSnapshot?.docs.map(item => ({ id: item.id, ...item.data() })) || [];
       if (current.rol === 'red_usuario' && current.campanaId) {
-        const linked = await getDoc(doc(db, 'clientes', current.clienteId, 'campanas', current.campanaId));
-        campaigns = linked.exists() ? [{ id: linked.id, ...linked.data() }] : [];
+        campaigns = linked?.exists() ? [{ id: linked.id, ...linked.data() }] : [];
       }
       this.campaigns = campaigns.map(raw => ({
         id: String(raw['id'] || ''),
@@ -369,12 +365,8 @@ export class DashboardPage implements OnInit {
           }
           try{const meetings=await getDocs(collection(db,...base,'reuniones'));const totals=new Map<string,{reuniones:number;personasReuniones:number}>();for(const d of meetings.docs){const data=d.data();const key=String(data['responsableId']||'');const row=totals.get(key)||{reuniones:0,personasReuniones:0};row.reuniones++;row.personasReuniones+=Number(data['cantidad'])||0;totals.set(key,row);}for(const leader of leaderList){if(leader.id.startsWith(campaign.id+':'))Object.assign(leader,totals.get(leader.id.slice(campaign.id.length+1))||{reuniones:0,personasReuniones:0});}}catch{ /* unavailable, not zero */ }
           summary.lideres += activeNodes.length;
-          const rootCount = await getCountFromServer(collection(db, ...base, 'personasRaiz'));
+          const [rootCount, ...counts] = await Promise.all([getCountFromServer(collection(db, ...base, 'personasRaiz')), ...activeNodes.map(item => getCountFromServer(collection(db, ...base, 'nodos', item.id, 'personas')))]);
           summary.integrantes += rootCount.data().count;
-          // Igual que la web: cuenta cada persona vinculada directamente a un líder.
-          const counts = await Promise.all(activeNodes.map(item =>
-            getCountFromServer(collection(db, ...base, 'nodos', item.id, 'personas'))
-          ));
           summary.integrantes += counts.reduce((sum, item) => sum + item.data().count, 0);
           summary.votosEstimados += activeNodes.reduce((sum, item) =>
             sum + Number(item.data()['estimacionVotos'] || 0), 0);

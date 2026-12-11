@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { Platform } from '@ionic/angular/standalone';
 import OneSignal from 'onesignal-cordova-plugin';
 
-export interface PushNotice { id:string; title:string; body:string; image?:string; fecha?:number; leida?:boolean }
+export interface PushNotice { id:string; title:string; body:string; image?:string; autorNombre?:string; fecha?:number; leida?:boolean }
 @Injectable({providedIn:'root'})
 export class PushService {
  private sound=inject(InterfaceSoundService);
@@ -30,12 +30,12 @@ export class PushService {
     event.preventDefault();
     if(!this.uid)return;
     const n=event.getNotification();
-    this.zone.run(()=>{if(this.seen.has(n.notificationId))return;this.seen.add(n.notificationId);if(this.seen.size>200)this.seen.delete(this.seen.values().next().value!);void this.sound.notification();this.receive({id:n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture});});
+    this.zone.run(()=>{if(this.seen.has(n.notificationId))return;this.seen.add(n.notificationId);if(this.seen.size>200)this.seen.delete(this.seen.values().next().value!);void this.sound.notification();this.receive({id:n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture,autorNombre:(n.additionalData as {autorNombre?:string}|undefined)?.autorNombre});});
    });
    OneSignal.Notifications.addEventListener('click',event=>{
     if(!this.uid)return;
     const n=event.notification;
-    this.zone.run(()=>this.receive({id:n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture}));
+    this.zone.run(()=>this.receive({id:n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture,autorNombre:(n.additionalData as {autorNombre?:string}|undefined)?.autorNombre}));
    });
   }).catch(e=>{this.ready=undefined;throw e;});
   return this.ready;

@@ -126,6 +126,7 @@ export class DashboardPage implements OnInit {
   get cityOptions(){return [...new Set(this.sendLeaders.filter(l=>!this.sendDepts.length||this.sendDepts.includes(l.departamento)).map(l=>JSON.stringify([l.departamento,l.ciudad])))].sort().map(key=>({key,label:JSON.parse(key).reverse().join(' · ')}));}
   get pickerOptions(){const q=this.sendPickerSearch.trim().toLowerCase();return (this.sendPicker==='dept'?this.sendDepartments.map(key=>({key,label:key})):this.cityOptions).filter(x=>x.label.toLowerCase().includes(q));}
   toggleGeo(key:string){if(this.sendPicker==='dept'){this.sendDepts=this.sendDepts.includes(key)?this.sendDepts.filter(x=>x!==key):[...this.sendDepts,key];this.sendCityKeys=this.sendCityKeys.filter(x=>this.cityOptions.some(c=>c.key===x));}else{this.sendCityKeys=this.sendCityKeys.includes(key)?this.sendCityKeys.filter(x=>x!==key):[...this.sendCityKeys,key];}}
+  clearGeo(){if(this.sendPicker==='dept')this.sendDepts=[];this.sendCityKeys=[];}
   resetAudience(){this.sendMode='all';this.sendDepts=[];this.sendCityKeys=[];this.sendSelected=[];this.sendSearch='';this.sendPicker=null;}
   setAudience(mode:'all'|'geo'|'leaders'){this.resetAudience();this.sendMode=mode;}
   sendCopySelf=true;sendTitle='';sendBody='';sendSearch='';sendCity='';sendDept='';sendBusy=false;sendError='';sendImage:Blob|null=null;sendPreview='';

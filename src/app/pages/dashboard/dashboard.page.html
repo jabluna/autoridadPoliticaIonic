@@ -109,7 +109,7 @@
 
         @if (activeTab === 'galeria') { <button type="button" class="downloadable-media-action" (click)="navigateMenu('/medios')"><ion-icon name="folder-outline"></ion-icon> Ver medios descargables <span aria-hidden="true">→</span></button><app-campaign-gallery [clienteId]="profile()?.clienteId || ''" [campaignId]="campaignId" [dark]="currentTheme() === 'dark'"></app-campaign-gallery> }
         @if (activeTab === 'escrutinio' || activeTab === 'potencial') {
-          <section class="panel-block"><h2>{{ activeTab === 'escrutinio' ? 'Escrutinio en vivo' : 'Potencial electoral' }}</h2><p class="section-subtitle">Sección pendiente de configuración.</p></section>
+          <section class="panel-block"><h2>{{ activeTab === 'escrutinio' ? 'Escrutinio en vivo' : 'Potencial electoral' }}</h2>@if (activeTab === 'escrutinio') { <p class="section-subtitle">Accede a Guardianes del Voto con tus permisos electorales.</p><button type="button" (click)="openElectoral()" [disabled]="electoralBusy">{{ electoralBusy ? 'Validando acceso...' : 'Ingresar a Veeduría Electoral' }}</button>@if (electoralError) { <p role="alert">{{ electoralError }}</p> } } @else { <p class="section-subtitle">Sección pendiente de configuración.</p> }</section>
         }
         @if (activeTab === 'lideres') {
           <section class="panel-block">

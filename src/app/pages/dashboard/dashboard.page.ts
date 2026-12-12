@@ -1,3 +1,4 @@
+import { Browser as ElectoralBrowser } from '@capacitor/browser';
 import { PushService } from '../../core/push.service';
 import { InterfaceSoundService } from '../../core/interface-sound.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -136,6 +137,22 @@ export class DashboardPage implements OnInit {
   sendCopySelf=true;sendTitle='';sendBody='';sendSearch='';sendCity='';sendDept='';sendBusy=false;sendError='';sendImage:Blob|null=null;sendPreview='';
   sendLeaders:{uid:string;nombre:string;ciudad:string;departamento:string}[]=[];sendSelected:string[]=[];
   sentHistory:{id:string;title:string;body:string;image:string;autorNombre:string;fecha:number;destinatarios:number;estado:string}[]=[];
+  electoralBusy=false;
+  electoralError='';
+  async openElectoral(){
+    if(this.electoralBusy)return;
+    this.electoralBusy=true;this.electoralError='';
+    try{
+      const p=this.profile(),token=await auth.currentUser?.getIdToken();
+      if(!p||!token||!this.campaignId)throw Error('Selecciona una campaña.');
+      const res=await fetch('https://autoridad-politica-web--autoridadpolitica.us-central1.hosted.app/api/veeduria/acceso',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({clienteId:p.clienteId,campanaId:this.campaignId})});
+      const data=await res.json();
+      if(!res.ok)throw Error(data.error||'Acceso no autorizado.');
+      const url=new URL(data.url);
+      if(url.origin!=='https://app.autoridad-politica.com'||url.pathname!=='/login')throw Error('Destino inválido.');
+      await ElectoralBrowser.open({url:url.href});
+    }catch(e){this.electoralError=e instanceof Error?e.message:'No fue posible ingresar.';}finally{this.electoralBusy=false;}
+  }
   private readonly messagingUrl='https://autoridad-politica-web--autoridadpolitica.us-central1.hosted.app/api/mensajeria';
   get sendDepartments(){return [...new Set(this.sendLeaders.map(l=>l.departamento).filter(Boolean))].sort();}
   get sendCities(){return [...new Set(this.sendLeaders.filter(l=>!this.sendDept||l.departamento===this.sendDept).map(l=>l.ciudad).filter(Boolean))].sort();}

@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject } from '@angular/core';
+import { PushService } from './push.service';
 import {
   User,
   sendEmailVerification,
@@ -32,6 +33,7 @@ export class AccessError extends Error {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   readonly profile = signal<AppProfile | null>(null);
+  private push=inject(PushService);
 
   async resolveSession(): Promise<AppProfile | null> {
     await auth.authStateReady();
@@ -64,6 +66,7 @@ export class AuthService {
   }
 
   async logout(): Promise<void> {
+    const uid=auth.currentUser?.uid;if(uid)await this.push.prepareLogout(uid);
     await signOut(auth);
     this.profile.set(null);
   }

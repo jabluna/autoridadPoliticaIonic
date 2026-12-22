@@ -34,3 +34,22 @@
 
 /* Gold campaign accent, consistent with the dashboard. */
 .primary-btn,.stepper span.current{background:#e9b660;color:#30200c}.hero h1 em,.eyebrow,.card-symbol,.stats strong{color:#e9b660}.card-symbol{background:#e9b66020}.modal-body input:focus,.modal-body select:focus{border-color:#e9b660}:host-context(.app-light) .hero h1 em,:host-context(.app-light) .eyebrow,:host-context(.app-light) .card-symbol,:host-context(.app-light) .stats strong{color:#875715}:host-context(.app-light) .card-symbol{background:#fff1c7}
+
+/* Compact campaign configuration, aligned with the registration flow. */
+.plan-note{display:flex;align-items:center;gap:12px;border:1px solid #b48b4270;background:#e9b66013;border-radius:15px;padding:13px 15px;margin:13px 0}
+.plan-note ion-icon{flex:none;font-size:23px;color:#e9b660}.plan-note strong{font-size:13px}.plan-note p{font-size:11px;line-height:1.5;margin:4px 0 0}
+.stats strong.unlimited{font-size:clamp(14px,3vw,24px);overflow-wrap:anywhere}
+.field-heading{font-size:13px;font-weight:700;margin:16px 0 10px}
+.corporation-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.corporation-option{display:flex;flex-direction:column;justify-content:center;gap:5px;min-height:64px;border:1px solid var(--apghx);border-radius:12px;padding:11px;background:var(--apghv);color:var(--apghw);text-align:left;cursor:pointer}
+.corporation-option strong{font-size:12px;line-height:1.35;overflow-wrap:anywhere}.corporation-option small{font-size:10px;opacity:.8}
+.corporation-option.selected{border-color:#e9b660;background:#e9b66020;box-shadow:0 0 0 1px #e9b660;color:inherit}
+.corporation-option.selected small{color:#e9b660;font-weight:800}.corporation-option.locked small{color:var(--apghz)}
+.corporation-option:focus-visible{outline:2px solid #e9b660;outline-offset:2px}
+.campaign-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.campaign-fields label{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:12px;color:var(--apghu)}
+.campaign-fields input{box-sizing:border-box;min-width:0}
+:host-context(.app-light) .plan-note ion-icon,:host-context(.app-light) .corporation-option.selected small{color:#875715}
+:host-context(.app-light) .corporation-option{background:#fff;color:#263b53;border-color:#cbd5e1}
+:host-context(.app-light) .corporation-option.selected{background:#fff4d7;border-color:#b48b42}
+@media(max-width:520px){.campaign-fields{grid-template-columns:1fr;gap:12px}.corporation-option{padding:9px;min-height:61px}}

@@ -199,3 +199,14 @@
 .consolidated-filters input:focus,.consolidated-filters select:focus{outline:2px solid #b48b42;outline-offset:2px;}
 .directory-item .meeting-people-button{background:#b48b42;color:#17130c;border:1px solid #d9b875;border-radius:10px;font-weight:700;padding:10px 14px;min-height:44px;flex-shrink:0;}
 :host-context(.app-light) .directory-item .meeting-people-button{background:#805719;color:#fff;border-color:#805719;}
+
+/* The focused leader uses the same card as the rest of the network.
+   The campaign manager has its own gold identity, never the green subnetwork color. */
+.network-shell .leader-grid .network-root-card{grid-column:1/-1;width:100%;max-width:430px;justify-self:center;box-sizing:border-box}
+.network-root-connector{grid-column:1/-1;display:flex;justify-content:center;margin:-5px 0}
+.network-shell .leader-grid .manager-card{--card-start:#6b4a1c;--card-end:#32230f;--card-ink:#fff7e5;--card-muted:#e9d3aa;--card-accent:#ffdc86;--tile:#fff0c717;--tile-border:#e9b66055;--orb:#ffdc8627;border-color:#e9b660!important;box-shadow:0 8px 24px #bd8a3228}
+.network-shell .leader-grid .manager-card .leader-actions .green-button{background:#e9b660;border-color:#ffd98f;color:#38240a}
+.network-shell .leader-grid .manager-card .progress-track>div{background:linear-gradient(90deg,#d7a048,#ffe3a0)}
+:host-context(.app-light) .network-shell .leader-grid .manager-card{--card-start:#fff1c9;--card-end:#fffaf0;--card-ink:#493010;--card-muted:#805c2b;--card-accent:#926111;--tile:#ffffffb0;--tile-border:#dcb875;--orb:#b8893022;border-color:#c28b2f!important}
+:host-context(.app-light) .network-shell .leader-grid .manager-card .leader-actions .green-button{background:#bb862b;border-color:#b57f22;color:#fff}
+@media(max-width:550px){.network-shell .leader-grid .network-root-card{max-width:none}.network-root-connector{margin:-3px 0}}

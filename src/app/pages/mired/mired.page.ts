@@ -13,13 +13,14 @@ import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, signOut
 import { firebaseConfig, storage } from '../../core/firebase';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 
-interface Campaign {id:string;nombreCampana:string;estado:string;}
+interface Campaign {id:string;nombreCampana:string;estado:string;metaVotos?:number;departamento?:string;municipio?:string;}
 interface Leader {puntuacion?:number;id:string;nombre:string;apellido:string;email:string;telefono:string;ciudad:string;departamento:string;padreId:string|null;nivel:number;estado:string;fotoUrl?:string;estimacionVotos:number;votosEstimadosSubarbol:number;votosRealesSubarbol:number;etiquetaId:string;multinodo?:boolean;}
 interface Person {responsableNombre?:string;reunionEstado?:string;reunionId?:string;fechaReunion?:string;lugarReunion?:string;identificacion?:string;departamento?:string;responsableId?:string|null;id:string;nombre:string;apellido:string;telefono:string;email:string;ciudad:string;etiquetaId:string;observaciones:string;}
 @Component({selector:'app-mi-red',standalone:true,imports:[FormsModule,IonContent,IonIcon,IonSpinner],templateUrl:'./mired.page.html',styleUrls:['./mired.page.scss']})
 export class MiRedPage implements OnInit,OnDestroy {
  readonly profile=this.access.profile;
- levelsAllowed=1;campaigns:Campaign[]=[];campaignId='';rootName='';focusId:string|null=null;focus:Leader|null=null;leaders:Leader[]=[];people:Person[]=[];
+ levelsAllowed=1;campaigns:Campaign[]=[];campaignId='';rootName='';
+ private rootContact={email:'',telefono:'',ciudad:'',departamento:'',fotoUrl:''};focusId:string|null=null;focus:Leader|null=null;leaders:Leader[]=[];people:Person[]=[];
  labels:Record<string,{nombre:string;color:string}>={};view:'grafica'|'tabla'|'comunidad'='grafica';search='';page=1;pageSize=10;
  stats:Record<string,{votos:number;directos:number;profundidad:number}>={};meetingStats:Record<string,{cantidad:number;personas:number}>={};statsReady=false;
  loading=true;branchLoading=false;peopleLoading=false;error='';menuOpen=false;detail:Leader|null=null;actionsFor:Leader|null=null;notesFor:Leader|null=null;notes:Array<{id:string;texto:string;fecha:Date|null}>=[];noteText='';editingNoteId='';notesBusy=false;peopleOwner:string|null=null;message='';
@@ -58,9 +59,10 @@ export class MiRedPage implements OnInit,OnDestroy {
  get rootLeader():Leader {
   if(this.focus)return this.focus;
   const parts=this.rootName.trim().split(/\s+/);
-  return {id:'gerencia',nombre:parts[0]||'Gerencia',apellido:parts.slice(1).join(' '),email:'',telefono:'',ciudad:'',departamento:'',padreId:null,nivel:1,estado:'activo',estimacionVotos:0,votosEstimadosSubarbol:0,votosRealesSubarbol:0,etiquetaId:'',multinodo:true};
+  return {id:'gerencia',nombre:parts[0]||'Gerencia',apellido:parts.slice(1).join(' '),...this.rootContact,padreId:null,nivel:1,estado:'activo',estimacionVotos:Number(this.selectedCampaign?.metaVotos||0),votosEstimadosSubarbol:0,votosRealesSubarbol:0,etiquetaId:'',multinodo:true};
  }
  get ownerName():string{return this.focus?this.fullName(this.focus):this.rootName;}
+ get displayedNetworkCards():Leader[]{return [this.rootLeader,...this.visibleLeaders];}
  get totalEstimate():number{return this.leaders.reduce((n,x)=>n+Number(x.estimacionVotos||0),0);}
  fullName(x:{nombre:string;apellido:string}):string{return [x.nombre,x.apellido].filter(Boolean).join(' ').trim();}
  stat(n:Leader){return this.stats[n.id]||{votos:0,directos:0,profundidad:0};}
@@ -78,8 +80,8 @@ export class MiRedPage implements OnInit,OnDestroy {
   const p=this.profile();if(!p){this.error='No hay sesión activa.';this.loading=false;return;}
   this.loading=true;this.error='';
   try{
-   const client=await getDoc(doc(db,'clientes',p.clienteId));this.rootName=String(client.data()?.['responsable']||client.data()?.['nombreCliente']||p.clienteNombre);this.levelsAllowed=Number(client.data()?.['plan']?.meses??0)>0?Infinity:3;
-   if(this.isOwner){const snap=await getDocs(collection(db,'clientes',p.clienteId,'campanas'));this.campaigns=snap.docs.map(x=>({id:x.id,nombreCampana:String(x.data()['nombreCampana']||x.id),estado:String(x.data()['estado']||'inactiva')}));}
+   const client=await getDoc(doc(db,'clientes',p.clienteId));const clientData=client.data();this.rootName=String(clientData?.['responsable']||clientData?.['nombreCliente']||p.clienteNombre);this.rootContact={email:String(clientData?.['email']||p.email||''),telefono:String(clientData?.['telefono']||''),ciudad:String(clientData?.['ubicacion']?.ciudad||''),departamento:String(clientData?.['ubicacion']?.departamento||''),fotoUrl:''};this.levelsAllowed=Number(client.data()?.['plan']?.meses??0)>0?Infinity:3;
+   if(this.isOwner){const snap=await getDocs(collection(db,'clientes',p.clienteId,'campanas'));this.campaigns=snap.docs.map(x=>({id:x.id,nombreCampana:String(x.data()['nombreCampana']||x.id),estado:String(x.data()['estado']||'inactiva'),metaVotos:Number(x.data()['metaVotos']||0),departamento:String(x.data()['departamento']||''),municipio:String(x.data()['municipio']||'')}));}
    else{this.campaigns=[{id:p.campanaId||'',nombreCampana:'Mi campaña',estado:'activa'}];}
    const labelsRef=collection(db,'clientes',p.clienteId,'etiquetasNodo');
    this.subscriptions.push(onSnapshot(labelsRef,snap=>{const values:typeof this.labels={};snap.forEach(x=>{if(!x.data()['eliminada'])values[x.id]={nombre:String(x.data()['nombre']||''),color:String(x.data()['color']||'#65c991')};});this.labels=values;},()=>{}));
@@ -105,7 +107,7 @@ export class MiRedPage implements OnInit,OnDestroy {
     for(const child of direct){const stat=compute(child);votos+=stat.votos;profundidad=Math.max(profundidad,1+stat.profundidad);}
     visiting.delete(n.id);return computed[n.id]={votos,directos:direct.length,profundidad};
    };
-   try{for(const n of active)compute(n);this.stats=computed;this.statsReady=true;}
+   try{for(const n of active)compute(n);const direct=byParent.get('')||[];computed['gerencia']={votos:direct.reduce((sum,n)=>sum+computed[n.id].votos,0),directos:direct.length,profundidad:direct.reduce((max,n)=>Math.max(max,1+computed[n.id].profundidad),0)};this.stats=computed;this.statsReady=true;}
    catch(e){this.statsReady=false;this.error=e instanceof Error?e.message:'Error calculando la red.';}
   },()=>{this.error='No se pudo calcular la estructura de la red.';}));
   this.subscriptions.push(onSnapshot(query(collection(db,'clientes',p.clienteId,'campanas',id,'reuniones'),limit(5001)),snap=>{
@@ -130,6 +132,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  }
  openNode(id:string|null,remember=true):void{this.clearGlobalSearch();
   const p=this.profile();if(!p||!this.campaignId)return;
+  if(id==='gerencia')id=null;
   if(!this.isOwner&&id===null)return;
   if(remember&&id!==this.focusId&&!this.loading)this.backNodes.push(this.focusId);
   this.clearBranch();this.focusId=id;this.focus=null;this.leaders=[];this.people=[];this.page=1;this.search='';this.view='grafica';this.branchLoading=true;this.error='';
@@ -150,7 +153,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  async openNotes(n:Leader):Promise<void>{const p=this.profile();if(!p)return;this.actionsFor=null;this.notesFor=n;this.notes=[];this.noteText='';this.editingNoteId='';this.notesBusy=true;try{const s=await getDocs(collection(db,'clientes',p.clienteId,'campanas',this.campaignId,'nodos',n.id,'notas'));this.notes=s.docs.map(d=>({id:d.id,texto:String(d.data()['texto']||''),fecha:d.data()['fecha']?.toDate?.()||null})).sort((a,b)=>(b.fecha?.getTime()||0)-(a.fecha?.getTime()||0));}catch{this.error='No se pudieron consultar los comentarios.';}finally{this.notesBusy=false;}}
  async saveNote():Promise<void>{const p=this.profile(),n=this.notesFor;if(!p||!n||!this.noteText.trim()||this.notesBusy)return;this.notesBusy=true;try{const col=collection(db,'clientes',p.clienteId,'campanas',this.campaignId,'nodos',n.id,'notas');if(this.editingNoteId)await updateDoc(doc(col,this.editingNoteId),{texto:this.noteText.trim(),fechaEdicion:serverTimestamp()});else await setDoc(doc(col),{texto:this.noteText.trim(),fecha:serverTimestamp(),autorUid:p.uid||''});await this.openNotes(n);this.message='Comentario guardado.';}catch{this.error='No se pudo guardar el comentario.';}finally{this.notesBusy=false;}}
  async deleteNote(id:string):Promise<void>{const p=this.profile(),n=this.notesFor;if(!p||!n||this.notesBusy||!confirm('¿Eliminar este comentario?'))return;this.notesBusy=true;try{await deleteDoc(doc(db,'clientes',p.clienteId,'campanas',this.campaignId,'nodos',n.id,'notas',id));this.notes=this.notes.filter(x=>x.id!==id);this.message='Comentario eliminado.';}catch{this.error='No se pudo eliminar el comentario.';}finally{this.notesBusy=false;}}
- share(n:Leader):void{this.actionsFor=null;const votos=n.id==='gerencia'?this.leaders.reduce((sum,leader)=>sum+this.stat(leader).votos,0):this.stat(n).votos,estimado=Number(n.estimacionVotos||0);const msg='Resumen de la red de '+this.fullName(n)+'\\nVotos de la red: '+this.format(votos)+'\\nEstimado: '+this.format(estimado)+'\\nDiferencia: '+this.format(estimado-votos)+'\\nFecha: '+new Date().toLocaleString('es-CO');window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener,noreferrer');}
+ share(n:Leader):void{this.actionsFor=null;const votos=this.stat(n).votos,estimado=Number(n.estimacionVotos||0);const msg='Resumen de la red de '+this.fullName(n)+'\\nVotos de la red: '+this.format(votos)+'\\nEstimado: '+this.format(estimado)+'\\nDiferencia: '+this.format(estimado-votos)+'\\nFecha: '+new Date().toLocaleString('es-CO');window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener,noreferrer');}
  openLeaderForm(parent:string|null=this.focusId,person:Person|null=null):void{
   const p=this.profile();
   if(!p||!this.campaignId)return;

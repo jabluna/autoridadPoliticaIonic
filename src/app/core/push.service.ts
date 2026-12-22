@@ -167,7 +167,7 @@ export class PushService {
    OneSignal.Notifications.addEventListener('foregroundWillDisplay',event=>{
     event.preventDefault();const uid=this.uid;if(!uid||this.nativeUid!==uid||this.retiringUid===uid)return;
     const n=event.getNotification(),extra=n.additionalData as {messageId?:string;autorNombre?:string}|undefined;
-    void OneSignal.User.getExternalId().then(id=>{if(id===uid&&this.uid===uid&&this.retiringUid!==uid&&auth.currentUser?.uid===uid)this.zone.run(()=>this.receive({id:extra?.messageId||n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture,autorNombre:extra?.autorNombre}));}).catch(()=>{});
+    void OneSignal.User.getExternalId().then(id=>{if(id===uid&&this.uid===uid&&this.retiringUid!==uid&&auth.currentUser?.uid===uid&&this.nativeUid===uid){n.display();this.zone.run(()=>this.receive({id:extra?.messageId||n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture,autorNombre:extra?.autorNombre}));}}).catch(()=>{});
    });
    OneSignal.Notifications.addEventListener('click',event=>{
     const uid=this.uid;if(!uid||this.nativeUid!==uid||this.retiringUid===uid)return;

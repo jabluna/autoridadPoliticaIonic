@@ -10,7 +10,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import {
   collection, doc, getCountFromServer, getDoc, getDocs, updateDoc, query, where
 } from 'firebase/firestore';
-import { IonContent, IonIcon, IonSpinner } from '@ionic/angular/standalone';
+import { IonContent, IonIcon, IonSpinner, IonModal } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
   checkmarkCircleOutline, gridOutline, layersOutline, logOutOutline,
@@ -39,7 +39,9 @@ type Notice = {
   id: string; titulo: string; mensaje: string; origen: string;
   leida: boolean; fecha: Date | null;
 };
-type AccountSummary = { nombre: string; plan: string; niveles: number; planActivo: boolean; logoURL: string };
+type AccountSummary = { nombre: string; plan: string; niveles: number; planActivo: boolean; logoURL: string; isFree: boolean };
+// The welcome prompt is shown at most once per account during an app runtime.
+const shownFreeWelcome = new Set<string>();
 type FirestoreDate = { toDate?: () => Date; seconds?: number };
 
 const EMPTY_METRICS: NetworkMetrics = {
@@ -50,7 +52,7 @@ const EMPTY_METRICS: NetworkMetrics = {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [GalleryComponent, ElectoralChartComponent, FormsModule, IonContent, IonIcon, IonSpinner],
+  imports: [GalleryComponent, ElectoralChartComponent, FormsModule, IonContent, IonIcon, IonSpinner, IonModal],
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss']
 })
@@ -73,7 +75,7 @@ export class DashboardPage implements OnInit {
   get chartMatches(){const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const q=norm(this.chartQuery.trim());if(!q)return [];const ids=new Set(this.chartEntries.filter(e=>(!this.chartDept||e.dept===this.chartDept)&&(!this.chartCity||e.city===this.chartCity)).map(e=>e.id));return this.leaders.filter(x=>ids.has(x.id)&&q.split(/\s+/).every(t=>norm(x.nombre+' '+x.ciudad).includes(t))).slice(0,10);}
   clearChartFilters(){this.chartPeriod='all';this.chartDept='';this.chartCity='';this.chartFrom='';this.chartTo='';this.chartQuery='';this.chartLeader='';this.rebuildChart();}
   searchChartLeader(value:string){this.chartQuery=value;this.chartLeader='';const matches=this.chartMatches;if(matches.length===1)this.chartLeader=matches[0].id;this.rebuildChart();}
-  handleBack():boolean{if(this.menuOpen){this.menuOpen=false;return true;}if(this.campaignPickerOpen){this.campaignPickerOpen=false;return true;}if(this.notificationsOpen){this.notificationsOpen=false;return true;}if(this.activeTab==='lideres'&&this.selectedLeaderId){this.clearLeaderFilter();return true;}return false;}
+  handleBack():boolean{if(this.freeWelcomeOpen){this.closeFreeWelcome();return true;}if(this.menuOpen){this.menuOpen=false;return true;}if(this.campaignPickerOpen){this.campaignPickerOpen=false;return true;}if(this.notificationsOpen){this.notificationsOpen=false;return true;}if(this.activeTab==='lideres'&&this.selectedLeaderId){this.clearLeaderFilter();return true;}return false;}
   clearLeaderFilter(){this.leaderQuery='';this.selectedLeaderId='';}
   openPeopleMeetings():void { if(this.profile()?.rol==='cliente_admin') void this.router.navigate(['/mired'],{queryParams:{vista:'personas'}}); }
   openLeaderNetwork(item:LeaderSummary){void this.router.navigate(['/mired'],{queryParams:{nodo:item.id.split(':').slice(1).join(':')}});}
@@ -111,6 +113,34 @@ export class DashboardPage implements OnInit {
   leaders: LeaderSummary[] = [];
   notices: Notice[] = [];
   account: AccountSummary | null = null;
+  freeWelcomeOpen = false;
+  hideFreeWelcome = false;
+  private freeWelcomeKey = '';
+  private freeWelcomeGoToNetwork = false;
+
+  private maybeShowFreeWelcome(): void {
+    const profile=this.profile();
+    if(!profile || !this.account?.isFree || !this.account.planActivo) return;
+    const key='ap:free-welcome:v1:'+profile.uid+':'+profile.clienteId;
+    if(shownFreeWelcome.has(key))return;
+    try { if(localStorage.getItem(key)==='1')return; } catch { /* storage may be unavailable */ }
+    shownFreeWelcome.add(key);
+    this.freeWelcomeKey=key;
+    this.hideFreeWelcome=false;
+    this.freeWelcomeGoToNetwork=false;
+    this.freeWelcomeOpen=true;
+  }
+  closeFreeWelcome(goToNetwork=false):void {
+    this.freeWelcomeGoToNetwork=goToNetwork;
+    this.freeWelcomeOpen=false;
+  }
+  onFreeWelcomeDismiss():void {
+    this.freeWelcomeOpen=false;
+    if(this.hideFreeWelcome&&this.freeWelcomeKey){try{localStorage.setItem(this.freeWelcomeKey,'1');}catch{/* no persistent storage */}}
+    const go=this.freeWelcomeGoToNetwork;
+    this.freeWelcomeGoToNetwork=false;
+    if(go) this.navigateMenu('/mired');
+  }
   leaderQuery = '';
   projectionQuery = '';
   selectedLeaderId = '';
@@ -292,12 +322,16 @@ export class DashboardPage implements OnInit {
       const [client,campaignsSnapshot,linked] = await Promise.all([getDoc(doc(db, 'clientes', current.clienteId)),current.rol==='cliente_admin'?getDocs(collection(db,'clientes',current.clienteId,'campanas')):Promise.resolve(null),current.rol==='red_usuario'&&current.campanaId?getDoc(doc(db,'clientes',current.clienteId,'campanas',current.campanaId)):Promise.resolve(null)]);
       if (!client.exists()) throw new Error('No se encontró la cuenta del cliente.');
       const data = client.data();
+      const plan=data['plan'] as {id?:string;nombre?:string;meses?:number|string|null}|undefined;
+      const hasDuration=plan?.meses!==undefined&&plan.meses!==null&&String(plan.meses).trim()!=='';
+      const isFree=!!plan&&(hasDuration?Number(plan.meses)===0:[plan.id,plan.nombre].some(value=>String(value||'').trim().toLowerCase()==='free'));
       this.account = {
         nombre: String(data['nombreCliente'] || current.clienteNombre),
         plan: String((data['plan'] as { nombre?: string } | undefined)?.nombre || 'Plan activo'),
         niveles: Number(data['nivelesRed'] || 1),
         planActivo: data['planActivo'] !== false,
-        logoURL: String(data['logoURL'] || '')
+        logoURL: String(data['logoURL'] || ''),
+        isFree
       };
 
       let campaigns: Array<Record<string, unknown>> = campaignsSnapshot?.docs.map(item => ({ id: item.id, ...item.data() })) || [];
@@ -445,6 +479,8 @@ export class DashboardPage implements OnInit {
         this.notices = [];
       }
       if (!complete) this.warning = 'Algunos datos no pudieron cargarse. Verifica tus permisos o la conexión.';
+      // Open only once the actual plan has been read from Firebase.
+      this.maybeShowFreeWelcome();
     } catch (error) {
       console.error('Error al obtener dashboard', error);
       this.warning = 'No fue posible cargar el dashboard. Desliza o usa el botón actualizar para reintentar.';
@@ -484,6 +520,8 @@ export class DashboardPage implements OnInit {
     if (this.loggingOut) return;
     this.loggingOut = true;
     try {
+      const p=this.profile();
+      if(p)shownFreeWelcome.delete('ap:free-welcome:v1:'+p.uid+':'+p.clienteId);
       await this.access.logout();
       await this.router.navigateByUrl('/login', { replaceUrl: true });
     } catch {

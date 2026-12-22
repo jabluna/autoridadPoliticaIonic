@@ -38,6 +38,13 @@
         </section>
       }
 
+      @if(profile()?.rol === 'cliente_admin'){
+        <button type="button" class="configure-campaign-cta" (click)="navigateMenu('/configuracion-campana')">
+          <span class="configure-campaign-icon"><ion-icon name="settings-outline" aria-hidden="true"></ion-icon></span>
+          <strong>Configurar mi campaña</strong>
+          <ion-icon class="configure-campaign-arrow" name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+        </button>
+      }
       <div class="mobile-tabs" role="group" aria-label="Secciones del panel">
         <button [class.tab-active]="activeTab === 'resumen'" (click)="switchTab('resumen')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V5 M3 19H21 M7 15L12 10L16 13L21 6"/></svg>Resumen</button>
         <button [class.tab-active]="activeTab === 'lideres'" (click)="switchTab('lideres')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21V19A4 4 0 0 0 12 15H6A4 4 0 0 0 2 19V21 M9 11A4 4 0 1 0 9 3A4 4 0 0 0 9 11 M17 4A4 4 0 0 1 17 12 M22 21V19A4 4 0 0 0 18 15"/></svg>Líderes</button>
@@ -196,6 +203,30 @@
     </div>
   }
 </ion-content>
+
+<ion-modal class="free-start-modal" [class.free-start-light]="currentTheme() === 'light'" [isOpen]="freeWelcomeOpen" (didDismiss)="onFreeWelcomeDismiss()" aria-labelledby="free-welcome-title">
+  <ng-template>
+    <section class="free-start-content" [class.free-start-light]="currentTheme() === 'light'">
+      <button type="button" class="free-start-close" aria-label="Cerrar bienvenida" (click)="closeFreeWelcome()"><ion-icon name="close-outline" aria-hidden="true"></ion-icon></button>
+      <div class="free-start-network" aria-hidden="true">
+        <svg viewBox="0 0 112 83" fill="none">
+          <path d="M56 23v17M56 40H22v17M56 40h34v17M56 40v17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="56" cy="15" r="13" fill="#f5ce7a" stroke="#fff0cb" stroke-width="1.5"/>
+          <circle cx="22" cy="64" r="12" fill="#1e4fba" stroke="#a3c8ff" stroke-width="1.5"/>
+          <circle cx="56" cy="64" r="12" fill="#1e4fba" stroke="#a3c8ff" stroke-width="1.5"/>
+          <circle cx="90" cy="64" r="12" fill="#1e4fba" stroke="#a3c8ff" stroke-width="1.5"/>
+          <path d="M52 15h8m-4-4v8M18 64h8m-4-4v8M52 64h8m-4-4v8M86 64h8m-4-4v8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="free-start-kicker">TU SILUETA · PLAN FREE</span>
+      <h2 id="free-welcome-title">Ahora empieza a crear líderes</h2>
+      <p>Construye tu grupo de trabajo. Ingresa a Mi red y comienza a registrar a tus líderes.</p>
+      <button type="button" class="free-start-primary" (click)="closeFreeWelcome(true)"><ion-icon name="people-outline" aria-hidden="true"></ion-icon> Ir a Mi red <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon></button>
+      <label class="free-start-option"><input type="checkbox" [(ngModel)]="hideFreeWelcome"> <span>No volver a mostrar</span></label>
+      <button type="button" class="free-start-later" (click)="closeFreeWelcome()">Ahora no</button>
+    </section>
+  </ng-template>
+</ion-modal>
 
 @if(messageDetail;as m){<div class="msn-detail-overlay" (click)="messageDetail=null"><section class="msn-detail" role="dialog" aria-modal="true" aria-label="Detalle del mensaje" (click)="$event.stopPropagation()"><button class="msn-more" (click)="messageDetail=null">Cerrar ×</button><h2>{{m.title}}</h2><small>{{m.autorNombre || 'Remitente no disponible'}} · {{m.fecha ? pushDateLabel(m.fecha) : ''}}</small><p>{{m.body}}</p>@if(m.image){<img [src]="m.image" alt="Imagen del mensaje">}@if(m.destinatarios!==undefined){<small>{{m.destinatarios}} destinatarios · {{m.estado}}</small>}</section></div>}
 

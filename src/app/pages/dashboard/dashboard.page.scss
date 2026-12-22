@@ -567,3 +567,30 @@
 .msn-compose h3{font-size:16px;font-weight:750;margin:16px 0 10px;}.msn-compose input:not([type=checkbox]),.msn-compose textarea,.msn-picker-search,.msn-picker{box-sizing:border-box;width:100%;padding:12px;border:2px solid #b48b42;border-radius:10px;background:transparent;color:inherit;}.msn-audience{border:1px solid #b48b42;border-radius:14px;padding:12px;margin:16px 0;}.msn-mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0;}.msn-mode button{padding:10px 4px;border:1px solid #b48b42;border-radius:9px;background:transparent;color:inherit;font-weight:600;}.msn-mode button.active,.msn-count{background:#b48b42;color:#17130c;}.msn-count{padding:12px;border-radius:9px;margin-top:12px;}.msn-geo-list{max-height:45dvh;overflow:auto;}.msn-geo-list label{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #b48b4266;}.msn-picker{margin:6px 0;text-align:left;}.msn-compose .msn-send{min-height:48px;font-weight:750;}
 
 .sent-tools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.sent-tools button{flex:1 1 auto;padding:8px;border:1px solid #b48b42;border-radius:8px;background:transparent;color:inherit;font-size:11px;font-weight:700}.sent-tools .sent-remove{background:#a93636;border-color:#a93636;color:#fff}.sent-tools button:disabled{opacity:.4}.sent-row{display:grid;grid-template-columns:20px minmax(0,1fr) 30px;align-items:center;gap:8px}.sent-row>input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;accent-color:#b48b42}.sent-row .msn-trash{width:30px;min-width:0;padding:4px;}
+
+
+/* Featured campaign action shared by Free and paid membership owners. */
+.configure-campaign-cta{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;margin:10px 0 6px;padding:9px 13px;border:1px solid #c79a48;border-radius:15px;background:linear-gradient(105deg,#fff0c7,#e6bd65);color:#37250b;box-shadow:0 5px 14px #0002;text-align:left;cursor:pointer}
+.configure-campaign-cta strong{flex:1;min-width:0;font-size:14px;font-weight:800;letter-spacing:.005em}
+.configure-campaign-icon{display:grid;place-items:center;width:35px;height:35px;flex:none;border-radius:11px;background:#795215;color:#fff6de;font-size:21px}
+.configure-campaign-arrow{font-size:20px;flex:none}
+.configure-campaign-cta:focus-visible,.free-start-content button:focus-visible,.free-start-option input:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
+.configure-campaign-cta:active{filter:brightness(.96)}
+/* Ionic's modal provides focus trapping, back navigation and an accessible backdrop. */
+ion-modal.free-start-modal{--width:min(420px,calc(100% - 32px));--height:auto;--max-height:calc(100dvh - 48px);--border-radius:24px;--background:#101d38;--backdrop-opacity:.65;--box-shadow:0 24px 80px #0006}
+ion-modal.free-start-modal.free-start-light{--background:#fff}
+.free-start-content{position:relative;box-sizing:border-box;max-height:calc(100dvh - 48px);overflow:auto;padding:27px 23px 20px;text-align:center;background:radial-gradient(ellipse at 50% 0,#244478 0,transparent 64%),#101d38;color:#f2f6ff}
+.free-start-content.free-start-light{background:radial-gradient(ellipse at 50% 0,#e0ebff 0,transparent 64%),#fff;color:#172d53}
+.free-start-close{position:absolute;right:12px;top:12px;display:grid;place-items:center;width:35px;height:35px;background:#ffffff15;border:1px solid #9db6df55;border-radius:11px;color:inherit;font-size:20px;cursor:pointer}
+.free-start-network{color:#8aafea;width:112px;margin:5px auto 11px}
+.free-start-network svg{display:block;width:100%;height:auto}
+.free-start-kicker{display:inline-block;color:#f5ce7a;font-size:10px;font-weight:800;letter-spacing:.14em}
+.free-start-light .free-start-kicker{color:#8b5b12}
+.free-start-content h2{font-size:clamp(22px,6vw,29px);font-weight:800;line-height:1.16;letter-spacing:-.04em;margin:11px 0}
+.free-start-content p{font-size:13px;line-height:1.6;color:#c2d0e7;margin:0 auto 21px;max-width:290px}
+.free-start-light p{color:#536580}
+.free-start-primary{width:100%;min-height:49px;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 14px;border-radius:13px;border:1px solid #4379f3;background:linear-gradient(105deg,#014cff,#245ec7);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+.free-start-primary ion-icon{font-size:20px}
+.free-start-option{display:flex;justify-content:center;align-items:center;gap:9px;margin:20px 0 11px;font-size:13px;cursor:pointer}
+.free-start-option input{width:18px;height:18px;accent-color:#014cff;margin:0}
+.free-start-later{padding:9px 15px;background:none;color:inherit;font-size:12px;cursor:pointer;opacity:.8}

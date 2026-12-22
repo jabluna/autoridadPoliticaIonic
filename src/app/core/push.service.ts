@@ -7,8 +7,8 @@ import { collection, onSnapshot, orderBy, query, limit, type Unsubscribe } from 
 import { auth, db } from './firebase';
 
 export interface PushNotice {id:string;title:string;body:string;image?:string;autorNombre?:string;fecha?:number;leida?:boolean}
-interface PushDiagnostic {native:boolean;externalId:string|null;subscriptionId:string|null;oneSignalId:string|null;optedIn:boolean;tokenReady:boolean;linked:boolean;status:string}
-const emptyDiagnostic=():PushDiagnostic=>({native:Capacitor.isNativePlatform(),externalId:null,subscriptionId:null,oneSignalId:null,optedIn:false,tokenReady:false,linked:false,status:Capacitor.isNativePlatform()?'Pendiente de sincronización':'Navegador: bandeja Firebase, sin push nativo'});
+interface PushDiagnostic {native:boolean;externalId:string|null;subscriptionId:string|null;oneSignalId:string|null;optedIn:boolean;tokenReady:boolean;permission:boolean|null;linked:boolean;status:string}
+const emptyDiagnostic=():PushDiagnostic=>({native:Capacitor.isNativePlatform(),externalId:null,subscriptionId:null,oneSignalId:null,optedIn:false,tokenReady:false,permission:null,linked:false,status:Capacitor.isNativePlatform()?'Pendiente de sincronización':'Navegador: bandeja Firebase, sin push nativo'});
 @Injectable({providedIn:'root'})
 export class PushService {
  private sound=inject(InterfaceSoundService);
@@ -24,6 +24,11 @@ export class PushService {
  private lastDeviceSync='';
  private lastDeviceSyncAt=0;
  private deviceRetry?:ReturnType<typeof setTimeout>;
+ private recoveryTimer?:ReturnType<typeof setTimeout>;
+ private recoveryAttempts=0;
+ private lastOptInAt=0;
+ private remoteNeedsRecovery=false;
+ readonly remotePushStatus=signal('Pendiente de consultar');
  readonly deviceRegistration=signal('Pendiente de registrar');
  readonly devicePath=signal('');
  private readonly deviceUrl='https://autoridad-politica-web--autoridadpolitica.us-central1.hosted.app/api/mensajeria/dispositivos';
@@ -82,13 +87,16 @@ export class PushService {
    const data=await this.deviceRequest(token,{action:'sync',externalId:uid,subscriptionId:d.subscriptionId,oneSignalId:d.oneSignalId,plataforma:Capacitor.getPlatform(),suscrito:d.optedIn,tokenDisponible:d.tokenReady});
    if(this.uid!==uid||this.retiringUid===uid)return;
    this.lastDeviceSync=fingerprint;this.lastDeviceSyncAt=Date.now();
-   this.zone.run(()=>{this.devicePath.set(typeof data.ruta==='string'?data.ruta:'');this.deviceRegistration.set(data.verificado?'Guardado y verificado en Firestore':'Guardado en Firestore · verificación OneSignal pendiente ('+String(data.verificacion||'pendiente')+')');});
+   this.remoteNeedsRecovery=data.verificado===true&&data.estado==='desactivado';
+   this.zone.run(()=>{this.devicePath.set(typeof data.ruta==='string'?data.ruta:'');this.deviceRegistration.set(data.verificado?'Guardado y verificado en Firestore':'Guardado en Firestore · verificación OneSignal pendiente ('+String(data.verificacion||'pendiente')+')');this.remotePushStatus.set(data.estado==='habilitado'?'Habilitado en OneSignal':String(data.estado||'Pendiente')+(typeof data.notificationTypes==='number'?' · código '+data.notificationTypes:''));});
+   if(this.remoteNeedsRecovery)this.scheduleRecovery(uid);
    if(!data.verificado){clearTimeout(this.deviceRetry);this.deviceRetry=setTimeout(()=>{if(this.uid===uid&&this.retiringUid!==uid)void this.inspectNative(uid);},65000);}
   }).catch(e=>{if(this.uid===uid&&this.retiringUid!==uid){this.zone.run(()=>{this.devicePath.set('');this.deviceRegistration.set('Registro fallido: '+(e instanceof Error?e.message:'Error desconocido')+'. Pulsa Verificar y sincronizar.');});clearTimeout(this.deviceRetry);this.deviceRetry=setTimeout(()=>{if(this.uid===uid&&this.retiringUid!==uid)void this.inspectNative(uid);},65000);}});
  }
  async prepareLogout(uid:string):Promise<void>{
   if(!Capacitor.isNativePlatform()||this.uid!==uid)return;
-  this.retiringUid=uid;clearTimeout(this.deviceRetry);
+  this.retiringUid=uid;clearTimeout(this.deviceRetry);clearTimeout(this.recoveryTimer);
+  await this.queue.catch(()=>undefined);
   const id=this.diagnostic().subscriptionId;
   try{
    await this.deviceQueue;
@@ -98,15 +106,27 @@ export class PushService {
   }catch{ /* logout remains available offline */ }
   finally{try{OneSignal.User.pushSubscription.optOut();OneSignal.logout();OneSignal.Notifications.clearAll();}catch{}this.nativeUid=null;}
  }
+ private scheduleRecovery(uid:string){
+  if(this.recoveryTimer||this.recoveryAttempts>=5||this.uid!==uid||this.retiringUid===uid)return;
+  const delays=[2000,5000,10000,20000,30000];
+  this.recoveryTimer=setTimeout(()=>{
+   this.recoveryTimer=undefined;
+   if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
+   this.recoveryAttempts++;
+   // Recheck permission and current identity before attempting opt-in.
+   this.syncNative(uid,false);
+  },delays[this.recoveryAttempts]);
+ }
  private async inspectNative(uid:string){
   if(!Capacitor.isNativePlatform()||this.uid!==uid||this.nativeUid!==uid||this.retiringUid===uid)return;
   try{
-   const [externalId,subscriptionId,oneSignalId,optedIn,token]=await Promise.all([OneSignal.User.getExternalId(),OneSignal.User.pushSubscription.getIdAsync(),OneSignal.User.getOnesignalId(),OneSignal.User.pushSubscription.getOptedInAsync(),OneSignal.User.pushSubscription.getTokenAsync()]);
-   if(this.uid!==uid||this.nativeUid!==uid)return;
+   const [externalId,subscriptionId,oneSignalId,optedIn,token,permission]=await Promise.all([OneSignal.User.getExternalId(),OneSignal.User.pushSubscription.getIdAsync(),OneSignal.User.getOnesignalId(),OneSignal.User.pushSubscription.getOptedInAsync(),OneSignal.User.pushSubscription.getTokenAsync(),OneSignal.Notifications.getPermissionAsync()]);
+   if(this.uid!==uid||this.nativeUid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
    const linked=externalId===uid,tokenReady=!!token;
-   const d:PushDiagnostic={native:true,externalId,subscriptionId,oneSignalId,optedIn,tokenReady,linked,status:!linked?'Identificación pendiente':!optedIn?'Notificaciones desactivadas':!subscriptionId||!tokenReady?'Suscripción pendiente':'Suscripción vinculada y habilitada'};
+   const d:PushDiagnostic={native:true,externalId,subscriptionId,oneSignalId,optedIn,tokenReady,permission,linked,status:!permission?'Permiso de notificaciones desactivado en el sistema':!linked?'Identificación pendiente':!tokenReady?'Esperando token de notificaciones':!optedIn?'Suscripción OneSignal desactivada':!subscriptionId?'Suscripción pendiente':'Suscripción vinculada y habilitada'};
    this.zone.run(()=>this.diagnostic.set(d));
    if(linked&&subscriptionId)this.registerDevice(uid,d);
+   if(permission&&(!linked||!subscriptionId||!tokenReady||!optedIn||this.remoteNeedsRecovery))this.scheduleRecovery(uid);
   }catch{if(this.uid===uid)this.zone.run(()=>this.diagnostic.set({...emptyDiagnostic(),status:'No se pudo consultar OneSignal'}));}
  }
  private initialize():Promise<void>{
@@ -115,7 +135,8 @@ export class PushService {
    const refresh=()=>{if(this.uid)void this.inspectNative(this.uid);};
    OneSignal.User.addEventListener('change',refresh);
    OneSignal.User.pushSubscription.addEventListener('change',refresh);
-   this.platform.resume.subscribe(()=>{if(this.uid)this.syncNative(this.uid,false);});
+   OneSignal.Notifications.addEventListener('permissionChange',granted=>{if(this.uid&&this.retiringUid!==this.uid){if(granted){this.recoveryAttempts=0;this.syncNative(this.uid,false);}else void this.inspectNative(this.uid);}});
+   this.platform.resume.subscribe(()=>{if(this.uid){this.recoveryAttempts=0;this.syncNative(this.uid,false);}});
    OneSignal.Notifications.addEventListener('foregroundWillDisplay',event=>{
     event.preventDefault();const uid=this.uid;if(!uid||this.nativeUid!==uid)return;
     const n=event.getNotification(),extra=n.additionalData as {messageId?:string;autorNombre?:string}|undefined;
@@ -129,23 +150,33 @@ export class PushService {
   }).catch(e=>{this.ready=undefined;throw e;});
   return this.ready;
  }
- private syncNative(uid:string|null,prompt:boolean){
+ private syncNative(uid:string|null,prompt:boolean,manual=false){
   if(!Capacitor.isNativePlatform())return;
   this.queue=this.queue.then(async()=>{
    await this.initialize();if(this.uid!==uid)return;
    if(!uid){this.nativeUid=null;OneSignal.User.pushSubscription.optOut();OneSignal.logout();OneSignal.Notifications.clearAll();return;}
+   if(this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
    this.nativeUid=uid;
-   // Reassociate the current installation with Firebase UID every session/resume.
-   OneSignal.login(uid);
-   if(prompt){const granted=await OneSignal.Notifications.requestPermission(false);if(granted&&this.uid===uid)OneSignal.User.pushSubscription.optIn();}
-   if(this.uid!==uid)return;
+   // Do not repeatedly login a user who is already linked.
+   if(await OneSignal.User.getExternalId()!==uid)OneSignal.login(uid);
+   let granted=await OneSignal.Notifications.getPermissionAsync();
+   if(!granted&&prompt)granted=await OneSignal.Notifications.requestPermission(manual);
+   if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
+   const linked=await OneSignal.User.getExternalId()===uid;
+   const optedIn=await OneSignal.User.pushSubscription.getOptedInAsync();
+   if(granted&&linked&&(!optedIn||this.remoteNeedsRecovery||manual)&&Date.now()-this.lastOptInAt>=1500){
+    this.lastOptInAt=Date.now();
+    OneSignal.User.pushSubscription.optIn();
+    this.lastDeviceSync='';
+   }
+   // SDK login/optIn returns before token provisioning and backend synchronization.
    await this.inspectNative(uid);
   }).catch(e=>{console.warn('OneSignal:',e);if(this.uid===uid)this.zone.run(()=>this.diagnostic.set({...emptyDiagnostic(),status:'Error al vincular OneSignal'}));});
  }
- refreshSubscription(){this.lastDeviceSync='';if(this.uid)this.syncNative(this.uid,true);}
+ refreshSubscription(){this.lastDeviceSync='';this.lastOptInAt=0;this.recoveryAttempts=0;clearTimeout(this.recoveryTimer);this.recoveryTimer=undefined;if(this.uid)this.syncNative(this.uid,true,true);}
  sync(uid:string|null):void{
   if(this.uid===uid)return;
-  clearTimeout(this.deviceRetry);this.retiringUid=null;this.lastDeviceSync='';this.lastDeviceSyncAt=0;this.deviceRegistration.set('Pendiente de registrar');this.devicePath.set('');
+  clearTimeout(this.deviceRetry);clearTimeout(this.recoveryTimer);this.recoveryTimer=undefined;this.recoveryAttempts=0;this.lastOptInAt=0;this.remoteNeedsRecovery=false;this.remotePushStatus.set('Pendiente de consultar');this.retiringUid=null;this.lastDeviceSync='';this.lastDeviceSyncAt=0;this.deviceRegistration.set('Pendiente de registrar');this.devicePath.set('');
   this.stopInbox?.();this.stopInbox=undefined;this.uid=uid;this.nativeUid=null;this.inbox.set([]);this.notice.set(null);this.inboxError.set('');this.diagnostic.set(emptyDiagnostic());this.hidden.clear();this.read.clear();
   if(uid){this.restore();this.listenInbox(uid);}
   this.syncNative(uid,true);

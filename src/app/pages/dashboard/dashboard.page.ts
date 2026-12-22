@@ -40,7 +40,7 @@ type Notice = {
   id: string; titulo: string; mensaje: string; origen: string;
   leida: boolean; fecha: Date | null;
 };
-type AccountSummary = { nombre: string; plan: string; niveles: number; planActivo: boolean; logoURL: string; isFree: boolean };
+type AccountSummary = { nombre: string; plan: string; niveles: number; planActivo: boolean; logoURL: string; isFree: boolean; isPaid: boolean };
 // The welcome prompt is shown at most once per account during an app runtime.
 const shownFreeWelcome = new Set<string>();
 type FirestoreDate = { toDate?: () => Date; seconds?: number };
@@ -168,7 +168,7 @@ export class DashboardPage implements OnInit {
   clearGeo(){if(this.sendPicker==='dept')this.sendDepts=[];this.sendCityKeys=[];}
   resetAudience(){this.sendMode='all';this.sendDepts=[];this.sendCityKeys=[];this.sendSelected=[];this.sendSearch='';this.sendPicker=null;}
   setAudience(mode:'all'|'geo'|'leaders'){this.resetAudience();this.sendMode=mode;}
-  sendCopySelf=true;sendTitle='';sendBody='';sendSearch='';sendCity='';sendDept='';sendBusy=false;sendError='';sendImage:Blob|null=null;sendPreview='';
+  sendCopySelf=true;sendResult='';sendTitle='';sendBody='';sendSearch='';sendCity='';sendDept='';sendBusy=false;sendError='';sendImage:Blob|null=null;sendPreview='';
   sendLeaders:{uid:string;nombre:string;ciudad:string;departamento:string}[]=[];sendSelected:string[]=[];
   sentHistory:{id:string;title:string;body:string;image:string;autorNombre:string;fecha:number;destinatarios:number;estado:string}[]=[];
   electoralBusy=false;
@@ -194,11 +194,11 @@ export class DashboardPage implements OnInit {
   get filteredSendLeaders(){return this.sendSearch.trim().length>=2?this.matchingSendLeaders.slice(0,15):[];}
   toggleSend(uid:string){this.sendSelected=this.sendSelected.includes(uid)?this.sendSelected.filter(x=>x!==uid):[...this.sendSelected,uid];}
   selectSendResults(){this.sendSelected=[...new Set([...this.sendSelected,...this.matchingSendLeaders.map(l=>l.uid)])];}
-  async openCreateMessages(){if(!this.canComposeMessages){this.msnTab='received';return;}this.msnTab='create';this.resetAudience();this.sendSelected=[];this.sendDept='';this.sendCity='';this.sendSearch='';await this.loadSentMessages();}
+  async openCreateMessages(){if(!this.canComposeMessages){this.msnTab='received';return;}this.msnTab='create';this.sendResult='';this.resetAudience();this.sendSelected=[];this.sendDept='';this.sendCity='';this.sendSearch='';await this.loadSentMessages();}
   private async messagingRequest(method:string,form?:FormData){if(!this.canComposeMessages)throw Error('La creación de mensajes no está disponible en tu plan.');const p=this.profile(),token=await auth.currentUser?.getIdToken();if(!p||!token||!this.campaignId)throw Error('Selecciona una campaña');const q=new URLSearchParams({clienteId:p.clienteId,campanaId:this.campaignId});if(form){form.set('clienteId',p.clienteId);form.set('campanaId',this.campaignId);}const res=await fetch(this.messagingUrl+'?'+q,{method,headers:{Authorization:'Bearer '+token},...(form?{body:form}:{})});const raw=await res.text();let data;try{data=JSON.parse(raw);}catch{throw Error('Servidor de mensajería: HTTP '+res.status+' (respuesta no válida)');}if(!res.ok)throw Error(data.error||'No se pudo conectar con mensajería');return data;}
-  async loadSentMessages(){if(!this.canComposeMessages)return;this.sendBusy=true;this.sendError='';this.sendLeaders=[];const p=this.profile(),campaign=this.campaignId;try{if(p?.rol==='cliente_admin'&&campaign){const nodes=await getDocs(collection(db,'clientes',p.clienteId,'campanas',campaign,'nodos'));if(campaign!==this.campaignId)return;this.sendLeaders=nodes.docs.filter(d=>d.data()['estado']!=='inactivo'&&d.data()['uid']&&d.data()['uid']!==p.uid).map(d=>{const x=d.data();return {uid:String(x['uid']),nombre:[x['nombre'],x['apellido']].filter(Boolean).join(' ')||'Líder',ciudad:String(x['ciudad']||x['municipio']||'Sin municipio').trim().toUpperCase(),departamento:String(x['departamento']||'Sin departamento').trim().toUpperCase()};}).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));}}catch(e){console.warn('No se pudo consultar red local',e);}try{const data=await this.messagingRequest('GET');if(!Array.isArray(data.eligible))throw Error('La API no devolvió el listado de líderes');if(campaign!==this.campaignId)return;if(data.eligible.length||!this.sendLeaders.length)this.sendLeaders=data.eligible;else this.sendError='El servidor no reconoce los líderes de esta campaña; verifica el despliegue antes de enviar.';this.sentHistory=data.history||[];this.selectedSentIds=this.selectedSentIds.filter(id=>this.sentHistory.some(m=>m.id===id));}catch(e){this.sendError=e instanceof Error?e.message:'Error de conexión';}finally{this.sendBusy=false;}}
+  async loadSentMessages(){if(!this.canComposeMessages)return;this.sendBusy=true;this.sendError='';this.sendLeaders=[];const campaign=this.campaignId;try{const data=await this.messagingRequest('GET');if(!Array.isArray(data.eligible))throw Error('La API no devolvió el listado de líderes');if(campaign!==this.campaignId)return;this.sendLeaders=[...new Map<string,{uid:string;nombre:string;ciudad:string;departamento:string}>(data.eligible.map((l:{uid:string;nombre:string;ciudad:string;departamento:string})=>[l.uid,l])).values()];this.sentHistory=data.history||[];this.sendSelected=this.sendSelected.filter(uid=>this.sendLeaders.some(l=>l.uid===uid));this.selectedSentIds=this.selectedSentIds.filter(id=>this.sentHistory.some(m=>m.id===id));}catch(e){this.sendError=e instanceof Error?e.message:'Error de conexión';}finally{this.sendBusy=false;}}
   async chooseSendImage(event:Event){const file=(event.target as HTMLInputElement).files?.[0];if(!file)return;this.sendError='';this.sendImage=null;this.sendPreview='';try{const bitmap=await createImageBitmap(file);const canvas=document.createElement('canvas');const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d')!;ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();for(let q=.85;q>=.15;q-=.1){const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',q));if(blob&&blob.size<=500*1024){this.sendImage=blob;this.sendPreview=canvas.toDataURL('image/jpeg',q);return;}}throw Error('No se pudo comprimir la imagen');}catch(e){this.sendError=e instanceof Error?e.message:'Imagen no compatible';}}
-  async sendMessage(){if(this.sendBusy||!this.canComposeMessages||!this.sendTitle.trim()||!this.sendBody.trim()||!this.effectiveRecipients.length)return;const recipients=this.effectiveRecipients;if(!confirm('¿Enviar a '+recipients.length+' líderes'+(this.sendCopySelf?' y una copia para ti':'')+'?'))return;this.sendBusy=true;this.sendError='';try{const f=new FormData();f.set('title',this.sendTitle);f.set('body',this.sendBody);f.set('recipients',JSON.stringify(recipients));f.set('copySelf',String(this.sendCopySelf));if(this.sendImage)f.set('image',this.sendImage,'mensaje.jpg');await this.messagingRequest('POST',f);this.sendTitle='';this.sendBody='';this.sendImage=null;this.sendPreview='';this.resetAudience();this.sendSelected=[];this.sendDept='';this.sendCity='';this.sendSearch='';await this.loadSentMessages();}catch(e){this.sendError=e instanceof Error?e.message:'Error de envío';alert(this.sendError);}finally{this.sendBusy=false;}}
+  async sendMessage(){if(this.sendBusy||!this.canComposeMessages||!this.sendTitle.trim()||!this.sendBody.trim()||!this.effectiveRecipients.length)return;const recipients=this.effectiveRecipients;if(!confirm('¿Enviar a '+recipients.length+' líderes'+' y una copia para ti?'))return;this.sendBusy=true;this.sendError='';try{const f=new FormData();f.set('title',this.sendTitle);f.set('body',this.sendBody);f.set('recipients',JSON.stringify(recipients));f.set('copySelf','true');if(this.sendImage)f.set('image',this.sendImage,'mensaje.jpg');const result=await this.messagingRequest('POST',f);this.sendResult=result.warning||'Mensaje registrado y solicitud push aceptada por OneSignal. Esto no confirma la entrega a cada dispositivo.';this.sendTitle='';this.sendBody='';this.sendImage=null;this.sendPreview='';this.resetAudience();this.sendSelected=[];this.sendDept='';this.sendCity='';this.sendSearch='';await this.loadSentMessages();}catch(e){this.sendError=e instanceof Error?e.message:'Error de envío';alert(this.sendError);}finally{this.sendBusy=false;}}
 
   selectedPushIds:string[]=[];
   pushDateLabel(n:number){return new Date(n).toLocaleString('es-CO');}
@@ -225,9 +225,8 @@ export class DashboardPage implements OnInit {
   canManageMedia=false;
   canAuthorizeMessages=false;
   canSendMessages=false;
-  // Free cannot send messages regardless of delegated permissions.
-  // Paid memberships remain receive-only as requested previously.
-  get canComposeMessages():boolean{return false;}
+  // Only an active paid membership and the existing sender authorization permit composing.
+  get canComposeMessages():boolean{return this.account?.isPaid===true&&this.account.planActivo&&this.canSendMessages;}
   ngOnInit(): void { void this.loadDashboard(); }
 
   get firstName(): string { return this.profile()?.nombre.split(' ')[0] || 'Usuario'; }
@@ -338,7 +337,8 @@ export class DashboardPage implements OnInit {
         niveles: Number(data['nivelesRed'] || 1),
         planActivo: data['planActivo'] !== false,
         logoURL: String(data['logoURL'] || ''),
-        isFree
+        isFree,
+        isPaid: hasDuration&&Number(plan?.meses)>0
       };
       if(!this.canComposeMessages){this.msnTab='received';this.sendPicker=null;}
 

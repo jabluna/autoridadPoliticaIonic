@@ -7,11 +7,13 @@ import { arrowBackOutline, personCircleOutline, diamondOutline, mailOutline, che
 import { collection, doc, getDoc, getDocs, query, where, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { AuthService } from '../../core/auth.service';
+import { PushService } from '../../core/push.service';
 import { db, storage } from '../../core/firebase';
 import { CommercialService, commercialLabel, millis, type CommercialRequest } from '../../core/commercial.service';
 @Component({selector:'app-profile',standalone:true,imports:[FormsModule,IonContent,IonIcon,IonSpinner],templateUrl:'./perfil.page.html',styleUrls:['./perfil.page.scss']})
 export class PerfilPage implements OnInit {
  private access=inject(AuthService);private router=inject(Router);private route=inject(ActivatedRoute);
+ readonly push=inject(PushService);
  readonly commercial=inject(CommercialService);readonly profile=this.access.profile;
  readonly commercialOnly=this.route.snapshot.routeConfig?.path==='solicitudes-comerciales';
  readonly label=commercialLabel;

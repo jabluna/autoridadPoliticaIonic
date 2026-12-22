@@ -113,7 +113,9 @@ export class PushService {
    this.zone.run(()=>this.deviceRegistration.set('Registrando dispositivo en Firestore…'));
    const token=await auth.currentUser.getIdToken();
    const data=await this.deviceRequest(token,{action:'sync',externalId:uid,subscriptionId:d.subscriptionId,oneSignalId:d.oneSignalId,plataforma:Capacitor.getPlatform(),suscrito:d.optedIn,tokenDisponible:d.tokenReady});
-   if(this.uid!==uid||this.retiringUid===uid)return;
+   if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
+   const latest=this.diagnostic();
+   if(latest.externalId!==uid||latest.subscriptionId!==d.subscriptionId||latest.optedIn!==d.optedIn||latest.tokenReady!==d.tokenReady)return;
    this.lastDeviceSync=fingerprint;this.lastDeviceSyncAt=Date.now();
    this.remoteNeedsRecovery=data.verificado===true&&data.estado==='desactivado';
    this.zone.run(()=>this.remoteDevice.set({subscriptionId:d.subscriptionId!,verified:data.verificado===true,state:String(data.estado||'pendiente')}));
@@ -149,11 +151,13 @@ export class PushService {
   await this.initialize();
   this.nativeUid=null;this.loginRequestedFor=null;this.loginRequestedAt=0;
   this.needsSessionOptIn=true;
-  this.nativeDetached=true;
   const previous=await OneSignal.User.getExternalId();
+  this.nativeDetached=true;
   if(previous)OneSignal.logout();
-  // Disable only the anonymous context, never the previous or next named user.
-  if(await this.waitIdentity(null))OneSignal.User.pushSubscription.optOut();
+  // Logout detaches the named user and transfers the installation to an anonymous user.
+  // Never opt out the physical installation on an account change: the next login
+  // must inherit its existing FCM/APNs subscription. Campaign sends target named UIDs only.
+  if(!await this.waitIdentity(null)){this.nativeDetached=false;console.warn('OneSignal: logout identity still pending');}
   OneSignal.Notifications.clearAll();
  }
  private scheduleRecovery(uid:string){
@@ -206,11 +210,8 @@ export class PushService {
    await this.initialize();if(this.uid!==uid)return;
    if(!uid){await this.detachNative();return;}
    if(this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
-   const currentId=await OneSignal.User.getExternalId();
-   if(currentId&&currentId!==uid&&this.loginRequestedFor!==uid){
-    // A different account is still cached, e.g. a session ended unexpectedly.
-    if(!this.nativeDetached)await this.detachNative();
-   }
+   // A named login transfers the installation's subscription. Explicit logout is
+   // already handled by prepareLogout; do not trigger another anonymous transition here.
    if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
    this.nativeDetached=false;this.nativeUid=uid;
    if(await OneSignal.User.getExternalId()!==uid){
@@ -227,11 +228,21 @@ export class PushService {
    if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
    const linked=await OneSignal.User.getExternalId()===uid;
    const [optedIn,token]=await Promise.all([OneSignal.User.pushSubscription.getOptedInAsync(),OneSignal.User.pushSubscription.getTokenAsync()]);
-   if(granted&&linked&&(this.needsSessionOptIn||!optedIn||!token||this.remoteNeedsRecovery||manual)&&Date.now()-this.lastOptInAt>=1500){
+   if(granted&&linked&&(!optedIn||this.remoteNeedsRecovery||(manual&&!token))&&Date.now()-this.lastOptInAt>=1500){
     this.lastOptInAt=Date.now();
     OneSignal.User.pushSubscription.optIn();
     this.needsSessionOptIn=false;
     this.lastDeviceSync='';
+   }
+   // The native SDK may report a new identity before its subscription is ready.
+   // Read again after the transition, without restarting login or opting out.
+   if(granted&&(!token||!optedIn||this.needsSessionOptIn)){
+    this.needsSessionOptIn=false;
+    for(let i=0;i<6;i++){
+     if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
+     if(await OneSignal.User.getExternalId()===uid&&await OneSignal.User.pushSubscription.getTokenAsync()&&await OneSignal.User.pushSubscription.getOptedInAsync())break;
+     await new Promise<void>(resolve=>setTimeout(resolve,500));
+    }
    }
    await this.inspectNative(uid);
   }).catch(e=>{console.warn('OneSignal:',e);if(this.uid===uid)this.zone.run(()=>this.diagnostic.set({...emptyDiagnostic(),status:'Error al vincular OneSignal'}));});

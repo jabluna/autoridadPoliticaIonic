@@ -25,6 +25,7 @@ export class PushService {
  private lastDeviceSyncAt=0;
  private deviceRetry?:ReturnType<typeof setTimeout>;
  readonly deviceRegistration=signal('Pendiente de registrar');
+ readonly devicePath=signal('');
  private readonly deviceUrl='https://autoridad-politica-web--autoridadpolitica.us-central1.hosted.app/api/mensajeria/dispositivos';
  private hidden=new Set<string>();
  private read=new Set<string>();
@@ -58,6 +59,18 @@ export class PushService {
    initial=false;
   }),()=>this.zone.run(()=>{if(this.uid===uid)this.inboxError.set('No se pudo sincronizar la bandeja con Firebase. Revisa la conexión y permisos.');}));
  }
+ private async deviceRequest(token:string,body:Record<string,unknown>,timeoutMs=25000){
+  // AbortController also works on older Android WebViews without AbortSignal.timeout.
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+   const res=await fetch(this.deviceUrl,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+   const raw=await res.text();let data;
+   try{data=JSON.parse(raw);}catch{throw Error('HTTP '+res.status+' · '+(res.status===404?'API de dispositivos no desplegada':'Respuesta del servidor no válida'));}
+   if(!res.ok||!data.ok)throw Error('HTTP '+res.status+' · '+String(data.error||'Error del servidor')+(data.codigo?' ('+String(data.codigo)+')':''));
+   return data;
+  }catch(e){if(controller.signal.aborted)throw Error('Tiempo de espera agotado al registrar dispositivo');throw e;}
+  finally{clearTimeout(timer);}
+ }
  private registerDevice(uid:string,d:PushDiagnostic){
   if(!d.linked||!d.subscriptionId||this.retiringUid===uid)return;
   const fingerprint=JSON.stringify([uid,d.subscriptionId,d.oneSignalId,d.optedIn,d.tokenReady]);
@@ -66,13 +79,12 @@ export class PushService {
    if(this.lastDeviceSync===fingerprint&&Date.now()-this.lastDeviceSyncAt<60000)return;
    this.zone.run(()=>this.deviceRegistration.set('Registrando dispositivo en Firestore…'));
    const token=await auth.currentUser.getIdToken();
-   const res=await fetch(this.deviceUrl,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'sync',externalId:uid,subscriptionId:d.subscriptionId,oneSignalId:d.oneSignalId,plataforma:Capacitor.getPlatform(),suscrito:d.optedIn,tokenDisponible:d.tokenReady}),signal:AbortSignal.timeout(12000)});
-   const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||'Error registrando dispositivo');
+   const data=await this.deviceRequest(token,{action:'sync',externalId:uid,subscriptionId:d.subscriptionId,oneSignalId:d.oneSignalId,plataforma:Capacitor.getPlatform(),suscrito:d.optedIn,tokenDisponible:d.tokenReady});
    if(this.uid!==uid||this.retiringUid===uid)return;
    this.lastDeviceSync=fingerprint;this.lastDeviceSyncAt=Date.now();
-   this.zone.run(()=>this.deviceRegistration.set(data.verificado?'Guardado y verificado en Firestore':'Guardado en Firestore · verificación OneSignal pendiente'));
+   this.zone.run(()=>{this.devicePath.set(typeof data.ruta==='string'?data.ruta:'');this.deviceRegistration.set(data.verificado?'Guardado y verificado en Firestore':'Guardado en Firestore · verificación OneSignal pendiente ('+String(data.verificacion||'pendiente')+')');});
    if(!data.verificado){clearTimeout(this.deviceRetry);this.deviceRetry=setTimeout(()=>{if(this.uid===uid&&this.retiringUid!==uid)void this.inspectNative(uid);},65000);}
-  }).catch(()=>{if(this.uid===uid&&this.retiringUid!==uid){this.zone.run(()=>this.deviceRegistration.set('No se pudo guardar el dispositivo. Pulsa Verificar y sincronizar.'));clearTimeout(this.deviceRetry);this.deviceRetry=setTimeout(()=>{if(this.uid===uid&&this.retiringUid!==uid)void this.inspectNative(uid);},65000);}});
+  }).catch(e=>{if(this.uid===uid&&this.retiringUid!==uid){this.zone.run(()=>{this.devicePath.set('');this.deviceRegistration.set('Registro fallido: '+(e instanceof Error?e.message:'Error desconocido')+'. Pulsa Verificar y sincronizar.');});clearTimeout(this.deviceRetry);this.deviceRetry=setTimeout(()=>{if(this.uid===uid&&this.retiringUid!==uid)void this.inspectNative(uid);},65000);}});
  }
  async prepareLogout(uid:string):Promise<void>{
   if(!Capacitor.isNativePlatform()||this.uid!==uid)return;
@@ -82,7 +94,7 @@ export class PushService {
    await this.deviceQueue;
    const user=auth.currentUser;if(!user||user.uid!==uid||!id)return;
    const token=await user.getIdToken();
-   await fetch(this.deviceUrl,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'logout',subscriptionId:id}),signal:AbortSignal.timeout(5000)});
+   await this.deviceRequest(token,{action:'logout',subscriptionId:id},5000);
   }catch{ /* logout remains available offline */ }
   finally{try{OneSignal.User.pushSubscription.optOut();OneSignal.logout();OneSignal.Notifications.clearAll();}catch{}this.nativeUid=null;}
  }
@@ -133,7 +145,7 @@ export class PushService {
  refreshSubscription(){this.lastDeviceSync='';if(this.uid)this.syncNative(this.uid,true);}
  sync(uid:string|null):void{
   if(this.uid===uid)return;
-  clearTimeout(this.deviceRetry);this.retiringUid=null;this.lastDeviceSync='';this.lastDeviceSyncAt=0;this.deviceRegistration.set('Pendiente de registrar');
+  clearTimeout(this.deviceRetry);this.retiringUid=null;this.lastDeviceSync='';this.lastDeviceSyncAt=0;this.deviceRegistration.set('Pendiente de registrar');this.devicePath.set('');
   this.stopInbox?.();this.stopInbox=undefined;this.uid=uid;this.nativeUid=null;this.inbox.set([]);this.notice.set(null);this.inboxError.set('');this.diagnostic.set(emptyDiagnostic());this.hidden.clear();this.read.clear();
   if(uid){this.restore();this.listenInbox(uid);}
   this.syncNative(uid,true);

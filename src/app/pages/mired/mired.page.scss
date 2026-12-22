@@ -210,3 +210,11 @@
 :host-context(.app-light) .network-shell .leader-grid .manager-card{--card-start:#fff1c9;--card-end:#fffaf0;--card-ink:#493010;--card-muted:#805c2b;--card-accent:#926111;--tile:#ffffffb0;--tile-border:#dcb875;--orb:#b8893022;border-color:#c28b2f!important}
 :host-context(.app-light) .network-shell .leader-grid .manager-card .leader-actions .green-button{background:#bb862b;border-color:#b57f22;color:#fff}
 @media(max-width:550px){.network-shell .leader-grid .network-root-card{max-width:none}.network-root-connector{margin:-3px 0}}
+
+/* Direct leader registration: distinct from card and network colors. */
+.network-shell .leader-card .register-leader-button{display:flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;width:100%;min-height:36px;margin:3px 0 9px;padding:8px 10px;border:1px solid #31c58a;border-radius:10px;background:#087744;color:#fff;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer;box-shadow:0 2px 8px #003a2122}
+.network-shell .leader-card .register-leader-button ion-icon{font-size:17px;flex:none}
+.network-shell .leader-card .register-leader-button:not(:disabled):hover{background:#08653b}
+.network-shell .leader-card .register-leader-button:disabled{opacity:.48;cursor:not-allowed}
+.network-shell .leader-card .register-leader-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+:host-context(.app-light) .network-shell .leader-card .register-leader-button:focus-visible{outline-color:#075e36}

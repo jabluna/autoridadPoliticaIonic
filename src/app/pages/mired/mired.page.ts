@@ -33,6 +33,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  constructor(private readonly access:AuthService,private readonly router:Router,private readonly route:ActivatedRoute){addIcons({arrowBackOutline,chevronBackOutline,chevronForwardOutline,peopleOutline,personAddOutline,searchOutline,layersOutline,gridOutline,listOutline,closeOutline,refreshOutline,locationOutline,callOutline,mailOutline,menuOutline,personOutline});}
  get isOwner():boolean{return this.profile()?.rol==='cliente_admin';}
  get canInviteLeader():boolean{return this.isOwner||this.focus?.multinodo!==false&&!!this.focusId;}
+ canRegisterUnder(n:Leader):boolean{return this.canAccessNode(n.id==='gerencia'?null:n.id)&&n.multinodo!==false;}
 
  get rootId():string|null{return this.isOwner?null:(this.profile()?.nodoId||null);}
  get selectedCampaign():Campaign|undefined{return this.campaigns.find(x=>x.id===this.campaignId);}

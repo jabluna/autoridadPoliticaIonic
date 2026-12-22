@@ -84,6 +84,7 @@
 <p class="menu-heading">PRINCIPAL</p>
 <button (click)="navigate('/dashboard')">Dashboard</button>
 <button (click)="menuOpen=false" class="selected-menu">Configuración de campañas</button>
+<button (click)="navigate('/perfil')">Mi perfil</button>@if(isOwner){<button (click)="navigate('/solicitudes-comerciales')">Solicitudes comerciales</button>}
 <button (click)="navigate('/mired')">Mi red</button>
 <button (click)="navigate('/invitaciones')">Invitaciones a campañas</button>
 <button (click)="navigate('/evolucion-historica')">Evolución histórica</button>

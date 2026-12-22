@@ -1,5 +1,6 @@
 import { Browser as ElectoralBrowser } from '@capacitor/browser';
 import { PushService } from '../../core/push.service';
+import { CommercialService, type MasterNotice } from '../../core/commercial.service';
 import { InterfaceSoundService } from '../../core/interface-sound.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, OnInit, inject } from '@angular/core';
@@ -147,6 +148,9 @@ export class DashboardPage implements OnInit {
   projectionPage = 1;
   projectionPageSize = 5;
   readonly pushInbox=inject(PushService);
+  readonly commercial=inject(CommercialService);
+  get totalUnread(){return this.pushInbox.unreadCount+this.commercial.unreadCount;}
+  openMasterNotice(n:MasterNotice):void{this.commercial.markRead(n.id);if(n.requestId){void this.router.navigate(['/solicitudes-comerciales'],{queryParams:{solicitud:n.requestId}});return;}this.messageDetail={title:n.title,body:n.body,autorNombre:'Master',fecha:n.fecha};}
   msnTab:'received'|'create'='received';
   messageDetail:{title:string;body:string;image?:string;autorNombre?:string;fecha?:number;destinatarios?:number;estado?:string}|null=null;
   receivedLimit=10;sentLimit=10;selectedSentIds:string[]=[];sentDeleteBusy=false;

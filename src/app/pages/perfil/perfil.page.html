@@ -1,0 +1,33 @@
+<ion-content class="account-screen"><main class="account-shell">
+<header><button type="button" class="back" (click)="back()" aria-label="Volver"><ion-icon name="arrow-back-outline"></ion-icon></button><div><small>AUTORIDAD POLÍTICA</small><h1>{{commercialOnly?'Solicitudes comerciales':'Mi perfil'}}</h1></div></header>
+@if(error){<p class="error" role="alert">{{error}}</p>}@if(message){<p class="success" role="status">{{message}}</p>}
+@if(loading){<div class="loading"><ion-spinner></ion-spinner> Cargando información...</div>}
+@else if(!commercialOnly){
+ <section class="profile-card"><div class="identity"><ion-icon name="person-circle-outline"></ion-icon><div><h2>{{profile()?.nombre}}</h2><small>{{isOwner?'Propietario / gerente':'Líder de red'}}</small></div></div><div class="section-head"><h3>Datos personales</h3><button type="button" class="secondary" (click)="editing=!editing">{{editing?'Cancelar':'Editar datos'}}</button></div>
+ <form (ngSubmit)="save()"><div class="fields">
+ <label>{{isOwner?'Nombre / razón social':'Nombre'}}<input name="nombre" [(ngModel)]="form.nombre" [disabled]="!editing" required></label>
+ @if(!isOwner){<label>Apellido<input name="apellido" [(ngModel)]="form.apellido" [disabled]="!editing" required></label>}@else{<label>Responsable<input name="responsable" [(ngModel)]="form.responsable" [disabled]="!editing"></label>}
+ <label>Correo de acceso<input [value]="profile()?.email||''" disabled></label><label>Teléfono / WhatsApp<input name="telefono" type="tel" [(ngModel)]="form.telefono" [disabled]="!editing" required></label>
+ <label>Departamento<input name="departamento" [(ngModel)]="form.departamento" [disabled]="!editing"></label><label>Municipio<input name="ciudad" [(ngModel)]="form.ciudad" [disabled]="!editing"></label>@if(isOwner){<label>Dirección<input name="direccion" [(ngModel)]="form.direccion" [disabled]="!editing"></label>}
+ </div>@if(editing){<button type="submit" class="primary" [disabled]="busy">{{busy?'Guardando…':'Guardar cambios'}}</button>}</form></section>
+ <section class="profile-card plan-card"><div class="section-head"><div><small>MEMBRESÍA ACTUAL</small><h2>{{planName}}</h2></div><ion-icon name="diamond-outline"></ion-icon></div><div class="plan-details"><div><small>Capacidad de multired</small><strong>{{capacity}}</strong></div><div><small>Estado</small><strong>{{client['planActivo']===false?'Pendiente':'Activo'}}</strong></div></div>
+ @if(isOwner&&isFree){<button class="premium" [disabled]="busy||hasPending||commercial.loading()||!!commercial.error()" (click)="requestPremium()"><ion-icon name="diamond-outline"></ion-icon>{{hasPending?'Solicitud Premium en curso':'Solicitar pasar a Premium'}}</button><p>Conserva tu equipo y tus datos hasta que Master apruebe el cambio.</p>}
+ @if(isOwner){<button class="secondary full" (click)="navigate('/solicitudes-comerciales')">Ver solicitudes comerciales <ion-icon name="chevron-forward-outline"></ion-icon></button>}</section>
+}
+@else if(isOwner){
+ <section class="profile-card"><div class="section-head"><div><h2>Canal cliente ↔ Master</h2><p>Consulta respuestas, cotizaciones y estados de tus solicitudes.</p></div><ion-icon name="mail-outline"></ion-icon></div>
+ @if(commercial.error()){<p class="error">{{commercial.error()}}</p>}
+ @if(commercial.loading()){<p>Cargando solicitudes…</p>}
+ @else if(selected;as r){
+ <button class="secondary" (click)="selectedId='';reply=''">← Todas las solicitudes</button><h3>{{label(r)}}</h3><span class="state">{{status(r.estado)}}</span>
+ @if(r.respuestaAdmin||r.observacionAdmin||r.notaAdmin){<div class="reply master"><small>RESPUESTA DE MASTER</small><p>{{r.respuestaAdmin||r.observacionAdmin||r.notaAdmin}}</p></div>}
+ @if((r.valorAdicional||0)>0){<p><strong>Cotización: {{money(r.valorAdicional)}}</strong></p>}
+ @if(safeUrl(r.comprobantePago?.url);as receiptUrl){<a [href]="receiptUrl" target="_blank" rel="noopener noreferrer">Ver comprobante enviado</a>}
+ <div class="thread">@for(m of selectedMessages;track m.id){<div class="reply" [class.master]="m.autor==='master'"><small>{{m.autor==='master'?'MASTER':'TÚ'}} · {{date(m.creadoEn)}}</small><p>{{m.mensaje}}</p>@if(safeUrl(m.adjunto?.url);as url){<a [href]="url" target="_blank" rel="noopener noreferrer">{{m.adjunto?.nombre||'Ver archivo'}}</a>}</div>}@empty{<p>Aún no hay mensajes en esta solicitud.</p>}</div>
+ @if(canReply){<label class="reply-label">Mensaje para Master<textarea [(ngModel)]="reply" maxlength="2000" rows="3" placeholder="Escribe tu mensaje"></textarea></label><button class="primary" [disabled]="busy||!reply.trim()" (click)="sendReply()">Enviar mensaje al Master</button>@if((r.valorAdicional||0)>0||r.estado==='pago_pendiente'){<label class="receipt">Adjuntar comprobante de pago<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" [disabled]="busy" (change)="receipt($event)"></label>}}
+ }@else{
+ @for(r of commercial.requests();track r.id){<button class="request-row" (click)="openRequest(r)"><div><strong>{{label(r)}}</strong><small>{{date(r.creadoEn)}} · {{status(r.estado)}}</small></div><ion-icon name="chevron-forward-outline"></ion-icon></button>}@empty{<p>No tienes solicitudes comerciales.</p>}
+ @if(isFree&&!hasPending){<button class="premium" [disabled]="busy||!!commercial.error()" (click)="requestPremium()">Solicitar pasar a Premium</button>}
+ }</section>
+}
+</main></ion-content>

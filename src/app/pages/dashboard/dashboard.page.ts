@@ -221,8 +221,9 @@ export class DashboardPage implements OnInit {
   canManageMedia=false;
   canAuthorizeMessages=false;
   canSendMessages=false;
-  // Premium/paid memberships are receive-only in the Ionic messaging UI.
-  get canComposeMessages():boolean{return this.account?.isFree===true&&this.account.planActivo&&this.canSendMessages;}
+  // Free cannot send messages regardless of delegated permissions.
+  // Paid memberships remain receive-only as requested previously.
+  get canComposeMessages():boolean{return false;}
   ngOnInit(): void { void this.loadDashboard(); }
 
   get firstName(): string { return this.profile()?.nombre.split(' ')[0] || 'Usuario'; }
@@ -335,7 +336,7 @@ export class DashboardPage implements OnInit {
         logoURL: String(data['logoURL'] || ''),
         isFree
       };
-      if(!isFree){this.msnTab='received';this.sendPicker=null;}
+      if(!this.canComposeMessages){this.msnTab='received';this.sendPicker=null;}
 
       let campaigns: Array<Record<string, unknown>> = campaignsSnapshot?.docs.map(item => ({ id: item.id, ...item.data() })) || [];
       if (current.rol === 'red_usuario' && current.campanaId) {

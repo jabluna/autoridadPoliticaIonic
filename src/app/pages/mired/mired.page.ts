@@ -56,13 +56,21 @@ export class MiRedPage implements OnInit,OnDestroy {
  get personPages(){return Math.max(1,Math.ceil(this.visiblePeople.length/10));}
  get pagedPeople(){return this.visiblePeople.slice((this.personPage-1)*10,this.personPage*10);}
 
- get rootLeader():Leader {
-  if(this.focus)return this.focus;
+ get rootLeader():Leader|null {
+  if(this.focus && this.canAccessNode(this.focus.id))return this.focus;
+  if(!this.isOwner||this.focusId)return null;
   const parts=this.rootName.trim().split(/\s+/);
   return {id:'gerencia',nombre:parts[0]||'Gerencia',apellido:parts.slice(1).join(' '),...this.rootContact,padreId:null,nivel:1,estado:'activo',estimacionVotos:Number(this.selectedCampaign?.metaVotos||0),votosEstimadosSubarbol:0,votosRealesSubarbol:0,etiquetaId:'',multinodo:true};
  }
- get ownerName():string{return this.focus?this.fullName(this.focus):this.rootName;}
- get displayedNetworkCards():Leader[]{return [this.rootLeader,...this.visibleLeaders];}
+ get ownerName():string{return this.focus&&this.canAccessNode(this.focus.id)?this.fullName(this.focus):this.isOwner&&!this.focusId?this.rootName:this.profile()?.nombre||'Mi red';}
+ get displayedNetworkCards():Leader[]{const root=this.rootLeader;return root?[root,...this.visibleLeaders.filter(n=>this.canAccessNode(n.id))]:[];}
+ private scopeNodes=new Map<string,Leader>();
+ private scopeVersion=0;
+ private scopeTimer:ReturnType<typeof setTimeout>|undefined;
+ private loadedIdentity='';
+ private get identity():string{const p=this.profile();return p?[p.uid,p.rol,p.clienteId,p.campanaId||'',p.nodoId||''].join(':'):'';}
+ canAccessNode(id:string|null):boolean{return this.isOwner||!!id&&this.loadedIdentity===this.identity&&this.scopeNodes.has(id);}
+ get canGoUp():boolean{return !!this.focusId&&!!this.focus&&(this.isOwner||this.focusId!==this.rootId&&this.canAccessNode(this.focus.padreId));}
  get totalEstimate():number{return this.leaders.reduce((n,x)=>n+Number(x.estimacionVotos||0),0);}
  fullName(x:{nombre:string;apellido:string}):string{return [x.nombre,x.apellido].filter(Boolean).join(' ').trim();}
  stat(n:Leader){return this.stats[n.id]||{votos:0,directos:0,profundidad:0};}
@@ -72,30 +80,36 @@ export class MiRedPage implements OnInit,OnDestroy {
  format(n:number):string{return new Intl.NumberFormat('es-CO').format(n||0);}
  label(id:string):string{return this.labels[id]?.nombre||'Sin etiqueta';}
  ngOnInit():void{void this.load();void this.loadCatalog();}
- ionViewWillEnter():void{if(!this.loading)this.openRequestedNode();}
- private openRequestedNode():void{if(this.route.snapshot.queryParamMap.get('vista')==='personas'&&this.isOwner){if(!this.consolidated&&this.campaignId)void this.loadConsolidated();return;}const id=this.route.snapshot.queryParamMap.get('nodo');if(id&&(this.isOwner||id===this.rootId))this.openNode(id);}
- ngOnDestroy():void{this.clearGlobalSearch();this.clearBranch();this.subscriptions.forEach(u=>u());}
+ ionViewWillEnter():void{if(this.loadedIdentity!==this.identity){void this.load();return;}if(!this.loading)this.openRequestedNode();}
+ private openRequestedNode():void{if(this.route.snapshot.queryParamMap.get('vista')==='personas'&&this.isOwner){if(!this.consolidated&&this.campaignId)void this.loadConsolidated();return;}const id=this.route.snapshot.queryParamMap.get('nodo');if(id&&this.canAccessNode(id)&&id!==this.focusId)this.openNode(id);}
+ ngOnDestroy():void{this.scopeVersion++;clearTimeout(this.scopeTimer);this.clearGlobalSearch();this.clearBranch();this.subscriptions.forEach(u=>u());}
  private clearBranch():void{this.branchSubs.forEach(u=>u());this.branchSubs=[];}
  async load():Promise<void>{
   const p=this.profile();if(!p){this.error='No hay sesión activa.';this.loading=false;return;}
-  this.loading=true;this.error='';
+  this.loading=true;this.error='';this.loadedIdentity=this.identity;this.scopeVersion++;clearTimeout(this.scopeTimer);this.clearBranch();this.subscriptions.forEach(u=>u());this.subscriptions=[];this.scopeNodes.clear();this.focus=null;this.focusId=null;this.leaders=[];this.backNodes=[];this.detail=null;this.actionsFor=null;this.notesFor=null;this.campaignId='';this.campaigns=[];this.stats={};this.statsReady=false;this.meetingStats={};this.meetingsData=[];this.rootName=p.nombre;this.rootContact={email:'',telefono:'',ciudad:'',departamento:'',fotoUrl:''};
   try{
-   const client=await getDoc(doc(db,'clientes',p.clienteId));const clientData=client.data();this.rootName=String(clientData?.['responsable']||clientData?.['nombreCliente']||p.clienteNombre);this.rootContact={email:String(clientData?.['email']||p.email||''),telefono:String(clientData?.['telefono']||''),ciudad:String(clientData?.['ubicacion']?.ciudad||''),departamento:String(clientData?.['ubicacion']?.departamento||''),fotoUrl:''};this.levelsAllowed=Number(client.data()?.['plan']?.meses??0)>0?Infinity:3;
+   const client=await getDoc(doc(db,'clientes',p.clienteId));const clientData=client.data();if(this.isOwner){this.rootName=String(clientData?.['responsable']||clientData?.['nombreCliente']||p.clienteNombre);this.rootContact={email:String(clientData?.['email']||p.email||''),telefono:String(clientData?.['telefono']||''),ciudad:String(clientData?.['ubicacion']?.ciudad||''),departamento:String(clientData?.['ubicacion']?.departamento||''),fotoUrl:''};}this.levelsAllowed=Number(client.data()?.['plan']?.meses??0)>0?Infinity:3;
    if(this.isOwner){const snap=await getDocs(collection(db,'clientes',p.clienteId,'campanas'));this.campaigns=snap.docs.map(x=>({id:x.id,nombreCampana:String(x.data()['nombreCampana']||x.id),estado:String(x.data()['estado']||'inactiva'),metaVotos:Number(x.data()['metaVotos']||0),departamento:String(x.data()['departamento']||''),municipio:String(x.data()['municipio']||'')}));}
    else{this.campaigns=[{id:p.campanaId||'',nombreCampana:'Mi campaña',estado:'activa'}];}
    const labelsRef=collection(db,'clientes',p.clienteId,'etiquetasNodo');
    this.subscriptions.push(onSnapshot(labelsRef,snap=>{const values:typeof this.labels={};snap.forEach(x=>{if(!x.data()['eliminada'])values[x.id]={nombre:String(x.data()['nombre']||''),color:String(x.data()['color']||'#65c991')};});this.labels=values;},()=>{}));
    this.campaignId=this.campaigns.find(x=>x.id===localStorage.getItem('ap:campana:'+p.clienteId))?.id||this.campaigns.find(x=>x.estado==='activa')?.id||this.campaigns[0]?.id||'';
-   if(this.campaignId){this.selectCampaign(this.campaignId);this.openRequestedNode();}
+   if(this.campaignId){await this.selectCampaign(this.campaignId);this.openRequestedNode();}
   }catch(e){console.error(e);this.error='No fue posible cargar la red. Revisa los permisos de Firebase.';}
   finally{this.loading=false;}
  }
- selectCampaign(id:string):void{this.personReadVersion++;this.consolidated=false;this.personEdit=null;this.peopleLoading=false;this.view='grafica';
-  if(!this.campaigns.some(c=>c.id===id))return;
+ async selectCampaign(id:string):Promise<void>{this.personReadVersion++;this.consolidated=false;this.personEdit=null;this.peopleLoading=false;this.view='grafica';
+  if(!this.campaigns.some(c=>c.id===id)||(!this.isOwner&&id!==this.profile()?.campanaId))return;
   const selectedProfile=this.profile();if(selectedProfile)localStorage.setItem("ap:campana:"+selectedProfile.clienteId,id);
-  this.campaignId=id;this.clearBranch();this.subscriptions.splice(1).forEach(u=>u());this.statsReady=false;this.stats={};this.meetingStats={};
+  this.scopeVersion++;clearTimeout(this.scopeTimer);this.scopeNodes.clear();this.campaignId=id;this.clearBranch();this.subscriptions.splice(1).forEach(u=>u());this.statsReady=false;this.stats={};this.meetingStats={};this.meetingsData=[];this.focus=null;this.focusId=null;this.leaders=[];this.backNodes=[];
   const p=this.profile();if(!p||!id)return;
   const base=collection(db,'clientes',p.clienteId,'campanas',id,'nodos');
+  if(!this.isOwner){
+   this.branchLoading=true;
+   try{await this.loadLeaderScope();if(this.canAccessNode(this.rootId))this.openNode(this.rootId,false);else{this.error='Tu nodo de trabajo no está disponible.';this.branchLoading=false;}}
+   catch(e){this.scopeNodes.clear();this.statsReady=false;this.branchLoading=false;this.error=e instanceof Error?e.message:'No se pudo cargar tu propia red.';}
+   return;
+  }
   this.subscriptions.push(onSnapshot(query(base,limit(5001)),snap=>{
    if(snap.size>5000){this.statsReady=false;this.error='La red supera 5.000 líderes; el cálculo debe realizarse en el servidor.';return;}
    const active=snap.docs.map(d=>({...d.data(),id:d.id} as Leader)).filter(n=>n.estado!=='inactivo');
@@ -116,6 +130,69 @@ export class MiRedPage implements OnInit,OnDestroy {
   },()=>{this.error='No se pudieron cargar las reuniones.';}));
   this.openNode(this.rootId);
  }
+ // Leaders never query the complete campaign. Traverse from their verified node downwards.
+ private async loadLeaderScope():Promise<void>{
+  const p=this.profile(),root=this.rootId,campaign=this.campaignId;
+  if(!p||p.rol!=='red_usuario'||!root||campaign!==p.campanaId||this.loadedIdentity!==this.identity)throw Error('No tienes un nodo de trabajo autorizado.');
+  const version=++this.scopeVersion;
+  const base=collection(db,'clientes',p.clienteId,'campanas',campaign,'nodos');
+  const own=await getDoc(doc(base,root));
+  if(!own.exists()||own.data()['estado']==='inactivo'||own.data()['uid']!==p.uid)throw Error('Tu nodo de trabajo no está activo.');
+  const scoped=new Map<string,Leader>([[root,{...own.data(),id:root} as Leader]]);
+  let frontier=[root];
+  while(frontier.length){
+   const next:string[]=[];
+   for(let i=0;i<frontier.length;i+=10){
+    const parents=frontier.slice(i,i+10);
+    const results=await Promise.all(parents.map(parent=>getDocs(query(base,where('padreId','==',parent)))));
+    if(version!==this.scopeVersion||this.loadedIdentity!==this.identity)return;
+    for(const snap of results)for(const d of snap.docs){
+     const n={...d.data(),id:d.id} as Leader;
+     if(n.estado==='inactivo'||!n.padreId||!parents.includes(n.padreId)||scoped.has(n.id))continue;
+     scoped.set(n.id,n);next.push(n.id);
+     if(scoped.size>5000)throw Error('Tu red supera el límite de consulta local de 5.000 líderes.');
+    }
+   }
+   frontier=next;
+  }
+  if(version!==this.scopeVersion||this.loadedIdentity!==this.identity)return;
+  const byParent=new Map<string,Leader[]>();
+  for(const n of scoped.values())if(n.id!==root&&n.padreId){byParent.set(n.padreId,[...(byParent.get(n.padreId)||[]),n]);}
+  const computed:typeof this.stats={};
+  const compute=(n:Leader):{votos:number;directos:number;profundidad:number}=>{
+   let votos=n.multinodo===false?Math.max(1,Number(n.estimacionVotos)||1):1,profundidad=0;
+   const children=byParent.get(n.id)||[];
+   for(const child of children){const sub=compute(child);votos+=sub.votos;profundidad=Math.max(profundidad,1+sub.profundidad);}
+   return computed[n.id]={votos,directos:children.length,profundidad};
+  };
+  compute(scoped.get(root)!);
+  this.scopeNodes=scoped;this.stats=computed;this.statsReady=true;
+  if(this.focusId&&!scoped.has(this.focusId)){this.backNodes=[];this.openNode(root,false);}
+  else if(this.focusId){
+   this.focus=scoped.get(this.focusId)||null;
+   this.leaders=(byParent.get(this.focusId)||[]).sort((a,b)=>this.fullName(a).localeCompare(this.fullName(b),'es'));
+  }
+  // Meeting counters only for leaders of this branch; no general campaign query.
+  const counters:typeof this.meetingStats={};
+  const ids=[...scoped.keys()];
+  try{
+   for(let i=0;i<ids.length;i+=10){
+    const chunk=ids.slice(i,i+10);
+    const snaps=await Promise.all(chunk.map(uid=>getDocs(query(collection(db,'clientes',p.clienteId,'campanas',campaign,'reuniones'),where('responsableId','==',uid)))));
+    if(version!==this.scopeVersion||this.loadedIdentity!==this.identity)return;
+    for(const snap of snaps)for(const d of snap.docs){
+     const data=d.data();const contributions=data['aportes']||{[String(data['responsableId']||'')]:Number(data['cantidad']||0)};
+     for(const [key,value] of Object.entries(contributions)){const count=Number(value);if(!scoped.has(key)||!(count>0))continue;const old=counters[key]||{cantidad:0,personas:0};counters[key]={cantidad:old.cantidad+1,personas:old.personas+count};}
+    }
+   }
+   if(version===this.scopeVersion)this.meetingStats=counters;
+  }catch{if(version===this.scopeVersion)this.meetingStats={};}
+ }
+ private scheduleScopeRefresh():void{
+  if(this.isOwner)return;
+  clearTimeout(this.scopeTimer);
+  this.scopeTimer=setTimeout(()=>{void this.loadLeaderScope().catch(()=>{this.statsReady=false;this.scopeNodes.clear();this.focus=null;this.leaders=[];this.error='No se pudo validar tu red. Actualiza para volver a intentarlo.';});},250);
+ }
  private backNodes:(string|null)[]=[];
  handleBack():boolean{
   if(this.personEdit){if(!this.personEditBusy)this.personEdit=null;return true;}
@@ -133,16 +210,16 @@ export class MiRedPage implements OnInit,OnDestroy {
  openNode(id:string|null,remember=true):void{this.clearGlobalSearch();
   const p=this.profile();if(!p||!this.campaignId)return;
   if(id==='gerencia')id=null;
-  if(!this.isOwner&&id===null)return;
-  if(remember&&id!==this.focusId&&!this.loading)this.backNodes.push(this.focusId);
+  if(!this.canAccessNode(id)){this.error='Solo puedes consultar tu propio nivel y sus descendientes.';return;}
+  if(remember&&id!==this.focusId&&!this.loading&&this.canAccessNode(this.focusId))this.backNodes.push(this.focusId);
   this.clearBranch();this.focusId=id;this.focus=null;this.leaders=[];this.people=[];this.page=1;this.search='';this.view='grafica';this.branchLoading=true;this.error='';
   const nodes=collection(db,'clientes',p.clienteId,'campanas',this.campaignId,'nodos');
   if(id){
-   this.branchSubs.push(onSnapshot(doc(nodes,id),s=>{if(!s.exists()||s.data()['estado']==='inactivo'){this.error='Este nodo no está disponible.';return;}this.focus={...s.data(),id:s.id} as Leader;},()=>{this.error='No se pudo consultar el líder.';}));
+   this.branchSubs.push(onSnapshot(doc(nodes,id),s=>{if(this.focusId!==id||this.loadedIdentity!==this.identity)return;if(!s.exists()||s.data()['estado']==='inactivo'||(!this.isOwner&&(!this.canAccessNode(id)||(id===this.rootId?s.data()['uid']!==p.uid:s.data()['padreId']!==this.scopeNodes.get(id)?.padreId)))){this.focus=null;this.leaders=[];this.error='Este nodo no está disponible en tu red.';if(!this.isOwner)this.scheduleScopeRefresh();return;}this.focus={...s.data(),id:s.id} as Leader;},()=>{this.focus=null;this.leaders=[];this.error='No se pudo consultar el líder.';}));
   }
-  this.branchSubs.push(onSnapshot(query(nodes,where('padreId','==',id)),snap=>{this.leaders=snap.docs.map(x=>({...x.data(),id:x.id} as Leader)).filter(x=>x.estado!=='inactivo').sort((a,b)=>this.fullName(a).localeCompare(this.fullName(b),'es'));this.branchLoading=false;},()=>{this.branchLoading=false;this.error='No se pudo consultar esta rama de la red.';}));
+  this.branchSubs.push(onSnapshot(query(nodes,where('padreId','==',id)),snap=>{if(this.focusId!==id||this.loadedIdentity!==this.identity)return;this.leaders=snap.docs.map(x=>({...x.data(),id:x.id} as Leader)).filter(x=>x.estado!=='inactivo'&&this.canAccessNode(x.id)).sort((a,b)=>this.fullName(a).localeCompare(this.fullName(b),'es'));this.branchLoading=false;if(!this.isOwner)this.scheduleScopeRefresh();},()=>{this.branchLoading=false;this.error='No se pudo consultar esta rama de la red.';}));
  }
- parent():void{if(!this.focusId||(!this.isOwner&&this.focusId===this.rootId))return;this.backNodes=[];this.openNode(this.focus?.padreId||null,false);}
+ parent():void{if(!this.canGoUp)return;this.backNodes=[];this.openNode(this.focus?.padreId||null,false);}
  showPeople():void{this.personReturnFocus=this.focusId;void this.loadPeopleFor(this.focusId);}
  openPeopleFor(n:Leader):void{this.actionsFor=null;this.personReturnFocus=this.focusId;void this.loadPeopleFor(n.id==='gerencia'?null:n.id);}
  backFromPeople(){this.consolidated=false;this.view='grafica';this.search='';this.personReadVersion++;this.peopleLoading=false;}
@@ -150,13 +227,13 @@ export class MiRedPage implements OnInit,OnDestroy {
  editPerson(p:Person){if(this.isOwner&&!this.personEditBusy)this.personEdit={...p};}
  async savePersonEdit(){const p=this.profile(),f=this.personEdit,owner=this.consolidated?(this.personEdit?.responsableId??null):this.peopleOwner;if(!p||!f||!this.isOwner||this.personEditBusy||!f.nombre.trim()||!f.apellido.trim())return;this.personEditBusy=true;try{const base=['clientes',p.clienteId,'campanas',this.campaignId] as const;const col=owner?collection(db,...base,'nodos',owner,'personas'):collection(db,...base,'personasRaiz');await updateDoc(doc(col,f.id),{nombre:f.nombre.trim(),apellido:f.apellido.trim(),identificacion:f.identificacion||'',telefono:f.telefono||'',email:(f.email||'').trim().toLowerCase(),departamento:f.departamento||'',ciudad:f.ciudad||'',etiquetaId:f.etiquetaId||'',observaciones:f.observaciones||'',actualizadoEn:serverTimestamp()});this.personEdit=null;await this.refreshPeople();this.message='Persona actualizada.';}catch(e){this.error=e instanceof Error?e.message:'No se pudo editar.';}finally{this.personEditBusy=false;}}
  async removePerson(person:Person){const p=this.profile(),owner=this.consolidated?(person.responsableId??null):this.peopleOwner;if(!p||!this.isOwner||this.personEditBusy||!window.confirm('¿Eliminar el registro de '+this.fullName(person)+'?'))return;this.personEditBusy=true;try{const base=['clientes',p.clienteId,'campanas',this.campaignId] as const;const col=owner?collection(db,...base,'nodos',owner,'personas'):collection(db,...base,'personasRaiz');const ref=doc(col,person.id),snap=await getDoc(ref);if(!snap.exists())throw Error('El registro ya no existe.');const batch=writeBatch(db);batch.delete(ref);let cursor=owner;const seen=new Set<string>();while(cursor){if(seen.has(cursor)||seen.size>=30)throw Error('Jerarquía inconsistente.');seen.add(cursor);const n=doc(db,...base,'nodos',cursor);const s=await getDoc(n);if(!s.exists())throw Error('Responsable no encontrado.');batch.update(n,{votosRealesSubarbol:increment(-1)});cursor=s.data()['padreId']||null;}batch.set(doc(db,...base,'metricas','red'),{registros:increment(-1)},{merge:true});const reunionId=snap.data()['reunionId'];if(reunionId){const m=doc(db,...base,'reuniones',reunionId);if((await getDoc(m)).exists()){const ms=await getDoc(m);const md=ms.data()||{};const aportes={...(md['aportes']||{[String(md['responsableId']||'root')]:Number(md['cantidad']||0)})};const key=owner||'root';aportes[key]=Math.max(0,Number(aportes[key]||0)-1);batch.update(m,{cantidad:increment(-1),aportes});}}await batch.commit();await this.refreshPeople();this.message='Persona eliminada.';}catch(e){this.error=e instanceof Error?e.message:'No se pudo eliminar.';}finally{this.personEditBusy=false;}}
- async openNotes(n:Leader):Promise<void>{const p=this.profile();if(!p)return;this.actionsFor=null;this.notesFor=n;this.notes=[];this.noteText='';this.editingNoteId='';this.notesBusy=true;try{const s=await getDocs(collection(db,'clientes',p.clienteId,'campanas',this.campaignId,'nodos',n.id,'notas'));this.notes=s.docs.map(d=>({id:d.id,texto:String(d.data()['texto']||''),fecha:d.data()['fecha']?.toDate?.()||null})).sort((a,b)=>(b.fecha?.getTime()||0)-(a.fecha?.getTime()||0));}catch{this.error='No se pudieron consultar los comentarios.';}finally{this.notesBusy=false;}}
+ async openNotes(n:Leader):Promise<void>{const p=this.profile();if(!p||!this.canAccessNode(n.id==='gerencia'?null:n.id))return;this.actionsFor=null;this.notesFor=n;this.notes=[];this.noteText='';this.editingNoteId='';this.notesBusy=true;try{const s=await getDocs(collection(db,'clientes',p.clienteId,'campanas',this.campaignId,'nodos',n.id,'notas'));this.notes=s.docs.map(d=>({id:d.id,texto:String(d.data()['texto']||''),fecha:d.data()['fecha']?.toDate?.()||null})).sort((a,b)=>(b.fecha?.getTime()||0)-(a.fecha?.getTime()||0));}catch{this.error='No se pudieron consultar los comentarios.';}finally{this.notesBusy=false;}}
  async saveNote():Promise<void>{const p=this.profile(),n=this.notesFor;if(!p||!n||!this.noteText.trim()||this.notesBusy)return;this.notesBusy=true;try{const col=collection(db,'clientes',p.clienteId,'campanas',this.campaignId,'nodos',n.id,'notas');if(this.editingNoteId)await updateDoc(doc(col,this.editingNoteId),{texto:this.noteText.trim(),fechaEdicion:serverTimestamp()});else await setDoc(doc(col),{texto:this.noteText.trim(),fecha:serverTimestamp(),autorUid:p.uid||''});await this.openNotes(n);this.message='Comentario guardado.';}catch{this.error='No se pudo guardar el comentario.';}finally{this.notesBusy=false;}}
  async deleteNote(id:string):Promise<void>{const p=this.profile(),n=this.notesFor;if(!p||!n||this.notesBusy||!confirm('¿Eliminar este comentario?'))return;this.notesBusy=true;try{await deleteDoc(doc(db,'clientes',p.clienteId,'campanas',this.campaignId,'nodos',n.id,'notas',id));this.notes=this.notes.filter(x=>x.id!==id);this.message='Comentario eliminado.';}catch{this.error='No se pudo eliminar el comentario.';}finally{this.notesBusy=false;}}
  share(n:Leader):void{this.actionsFor=null;const votos=this.stat(n).votos,estimado=Number(n.estimacionVotos||0);const msg='Resumen de la red de '+this.fullName(n)+'\\nVotos de la red: '+this.format(votos)+'\\nEstimado: '+this.format(estimado)+'\\nDiferencia: '+this.format(estimado-votos)+'\\nFecha: '+new Date().toLocaleString('es-CO');window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener,noreferrer');}
  openLeaderForm(parent:string|null=this.focusId,person:Person|null=null):void{
   const p=this.profile();
-  if(!p||!this.campaignId)return;
+  if(!p||!this.campaignId||!this.canAccessNode(parent))return;
   if(!this.isOwner && (!parent||parent===this.rootId&&this.focus?.multinodo===false)){
    this.message='Este responsable no tiene habilitada la creación de líderes.';return;
   }
@@ -311,7 +388,7 @@ export class MiRedPage implements OnInit,OnDestroy {
   }catch(e){this.error=e instanceof Error?e.message:'No fue posible registrar la persona.';}finally{this.personBusy=false;}
  }
  unavailable(action:string):void{this.message=action+' requiere portar las validaciones de la web antes de permitir cambios en Firebase.';}
- changeView(v:'grafica'|'tabla'|'comunidad'):void{if(v==='comunidad')this.showPeople();else{this.view=v;this.search='';}}
+ changeView(v:'grafica'|'tabla'|'comunidad'):void{if(v!=='grafica'&&!this.isOwner)return;if(v==='comunidad')this.showPeople();else{this.view=v;this.search='';}}
  next():void{this.page=Math.min(this.totalPages,this.page+1);}
  previous():void{this.page=Math.max(1,this.page-1);}
  navigate(path:string):void{this.menuOpen=false;void this.router.navigateByUrl(path);}

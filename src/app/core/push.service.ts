@@ -17,6 +17,10 @@ export class PushService {
  private ready?:Promise<void>;
  private uid:string|null=null;
  private nativeUid:string|null=null;
+ private nativeDetached=false;
+ private loginRequestedFor:string|null=null;
+ private loginRequestedAt=0;
+ private needsSessionOptIn=true;
  private queue=Promise.resolve();
  private stopInbox?:Unsubscribe;
  private deviceQueue=Promise.resolve();
@@ -81,6 +85,8 @@ export class PushService {
   const fingerprint=JSON.stringify([uid,d.subscriptionId,d.oneSignalId,d.optedIn,d.tokenReady]);
   this.deviceQueue=this.deviceQueue.then(async()=>{
    if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
+   const current=this.diagnostic();
+   if(current.externalId!==uid||current.subscriptionId!==d.subscriptionId||current.optedIn!==d.optedIn||current.tokenReady!==d.tokenReady)return;
    if(this.lastDeviceSync===fingerprint&&Date.now()-this.lastDeviceSyncAt<60000)return;
    this.zone.run(()=>this.deviceRegistration.set('Registrando dispositivo en Firestore…'));
    const token=await auth.currentUser.getIdToken();
@@ -104,7 +110,28 @@ export class PushService {
    const token=await user.getIdToken();
    await this.deviceRequest(token,{action:'logout',subscriptionId:id},5000);
   }catch{ /* logout remains available offline */ }
-  finally{try{OneSignal.User.pushSubscription.optOut();OneSignal.logout();OneSignal.Notifications.clearAll();}catch{}this.nativeUid=null;}
+  finally{try{await this.detachNative();}catch(e){console.warn('OneSignal logout:',e);}this.nativeUid=null;}
+ }
+ private async waitIdentity(expected:string|null):Promise<boolean>{
+  for(let i=0;i<12;i++){
+   const current=await OneSignal.User.getExternalId();
+   if(expected===null?!current:current===expected)return true;
+   await new Promise<void>(resolve=>setTimeout(resolve,250));
+  }
+  return false;
+ }
+ private async detachNative(){
+  // Explicit logout and the Firebase profile effect share this single transition.
+  if(this.nativeDetached)return;
+  await this.initialize();
+  this.nativeUid=null;this.loginRequestedFor=null;this.loginRequestedAt=0;
+  this.needsSessionOptIn=true;
+  this.nativeDetached=true;
+  const previous=await OneSignal.User.getExternalId();
+  if(previous)OneSignal.logout();
+  // Disable only the anonymous context, never the previous or next named user.
+  if(await this.waitIdentity(null))OneSignal.User.pushSubscription.optOut();
+  OneSignal.Notifications.clearAll();
  }
  private scheduleRecovery(uid:string){
   if(this.recoveryTimer||this.recoveryAttempts>=5||this.uid!==uid||this.retiringUid===uid)return;
@@ -138,14 +165,14 @@ export class PushService {
    OneSignal.Notifications.addEventListener('permissionChange',granted=>{if(this.uid&&this.retiringUid!==this.uid){if(granted){this.recoveryAttempts=0;this.syncNative(this.uid,false);}else void this.inspectNative(this.uid);}});
    this.platform.resume.subscribe(()=>{if(this.uid){this.recoveryAttempts=0;this.syncNative(this.uid,false);}});
    OneSignal.Notifications.addEventListener('foregroundWillDisplay',event=>{
-    event.preventDefault();const uid=this.uid;if(!uid||this.nativeUid!==uid)return;
+    event.preventDefault();const uid=this.uid;if(!uid||this.nativeUid!==uid||this.retiringUid===uid)return;
     const n=event.getNotification(),extra=n.additionalData as {messageId?:string;autorNombre?:string}|undefined;
-    void OneSignal.User.getExternalId().then(id=>{if(id===uid&&this.uid===uid&&auth.currentUser?.uid===uid)this.zone.run(()=>this.receive({id:extra?.messageId||n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture,autorNombre:extra?.autorNombre}));}).catch(()=>{});
+    void OneSignal.User.getExternalId().then(id=>{if(id===uid&&this.uid===uid&&this.retiringUid!==uid&&auth.currentUser?.uid===uid)this.zone.run(()=>this.receive({id:extra?.messageId||n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture,autorNombre:extra?.autorNombre}));}).catch(()=>{});
    });
    OneSignal.Notifications.addEventListener('click',event=>{
-    const uid=this.uid;if(!uid||this.nativeUid!==uid)return;
+    const uid=this.uid;if(!uid||this.nativeUid!==uid||this.retiringUid===uid)return;
     const n=event.notification,extra=n.additionalData as {messageId?:string;autorNombre?:string}|undefined;
-    void OneSignal.User.getExternalId().then(id=>{if(id===uid&&this.uid===uid&&auth.currentUser?.uid===uid)this.zone.run(()=>this.receive({id:extra?.messageId||n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture,autorNombre:extra?.autorNombre}));}).catch(()=>{});
+    void OneSignal.User.getExternalId().then(id=>{if(id===uid&&this.uid===uid&&this.retiringUid!==uid&&auth.currentUser?.uid===uid)this.zone.run(()=>this.receive({id:extra?.messageId||n.notificationId,title:n.title||'Autoridad Política',body:n.body||'',image:(n as unknown as {bigPicture?:string}).bigPicture,autorNombre:extra?.autorNombre}));}).catch(()=>{});
    });
   }).catch(e=>{this.ready=undefined;throw e;});
   return this.ready;
@@ -154,29 +181,42 @@ export class PushService {
   if(!Capacitor.isNativePlatform())return;
   this.queue=this.queue.then(async()=>{
    await this.initialize();if(this.uid!==uid)return;
-   if(!uid){this.nativeUid=null;OneSignal.User.pushSubscription.optOut();OneSignal.logout();OneSignal.Notifications.clearAll();return;}
+   if(!uid){await this.detachNative();return;}
    if(this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
-   this.nativeUid=uid;
-   // Do not repeatedly login a user who is already linked.
-   if(await OneSignal.User.getExternalId()!==uid)OneSignal.login(uid);
+   const currentId=await OneSignal.User.getExternalId();
+   if(currentId&&currentId!==uid&&this.loginRequestedFor!==uid){
+    // A different account is still cached, e.g. a session ended unexpectedly.
+    if(!this.nativeDetached)await this.detachNative();
+   }
+   if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
+   this.nativeDetached=false;this.nativeUid=uid;
+   if(await OneSignal.User.getExternalId()!==uid){
+    // Do not restart a login which is still being processed by the SDK.
+    if(this.loginRequestedFor!==uid||Date.now()-this.loginRequestedAt>=10000){
+     this.loginRequestedFor=uid;this.loginRequestedAt=Date.now();
+     OneSignal.login(uid);
+    }
+    if(!await this.waitIdentity(uid)){await this.inspectNative(uid);this.scheduleRecovery(uid);return;}
+   }
+   if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
    let granted=await OneSignal.Notifications.getPermissionAsync();
    if(!granted&&prompt)granted=await OneSignal.Notifications.requestPermission(manual);
    if(this.uid!==uid||this.retiringUid===uid||auth.currentUser?.uid!==uid)return;
    const linked=await OneSignal.User.getExternalId()===uid;
-   const optedIn=await OneSignal.User.pushSubscription.getOptedInAsync();
-   if(granted&&linked&&(!optedIn||this.remoteNeedsRecovery||manual)&&Date.now()-this.lastOptInAt>=1500){
+   const [optedIn,token]=await Promise.all([OneSignal.User.pushSubscription.getOptedInAsync(),OneSignal.User.pushSubscription.getTokenAsync()]);
+   if(granted&&linked&&(this.needsSessionOptIn||!optedIn||!token||this.remoteNeedsRecovery||manual)&&Date.now()-this.lastOptInAt>=1500){
     this.lastOptInAt=Date.now();
     OneSignal.User.pushSubscription.optIn();
+    this.needsSessionOptIn=false;
     this.lastDeviceSync='';
    }
-   // SDK login/optIn returns before token provisioning and backend synchronization.
    await this.inspectNative(uid);
   }).catch(e=>{console.warn('OneSignal:',e);if(this.uid===uid)this.zone.run(()=>this.diagnostic.set({...emptyDiagnostic(),status:'Error al vincular OneSignal'}));});
  }
  refreshSubscription(){this.lastDeviceSync='';this.lastOptInAt=0;this.recoveryAttempts=0;clearTimeout(this.recoveryTimer);this.recoveryTimer=undefined;if(this.uid)this.syncNative(this.uid,true,true);}
  sync(uid:string|null):void{
   if(this.uid===uid)return;
-  clearTimeout(this.deviceRetry);clearTimeout(this.recoveryTimer);this.recoveryTimer=undefined;this.recoveryAttempts=0;this.lastOptInAt=0;this.remoteNeedsRecovery=false;this.remotePushStatus.set('Pendiente de consultar');this.retiringUid=null;this.lastDeviceSync='';this.lastDeviceSyncAt=0;this.deviceRegistration.set('Pendiente de registrar');this.devicePath.set('');
+  clearTimeout(this.deviceRetry);clearTimeout(this.recoveryTimer);this.recoveryTimer=undefined;this.recoveryAttempts=0;this.lastOptInAt=0;this.needsSessionOptIn=true;this.loginRequestedFor=null;this.loginRequestedAt=0;this.remoteNeedsRecovery=false;this.remotePushStatus.set('Pendiente de consultar');this.retiringUid=null;this.lastDeviceSync='';this.lastDeviceSyncAt=0;this.deviceRegistration.set('Pendiente de registrar');this.devicePath.set('');
   this.stopInbox?.();this.stopInbox=undefined;this.uid=uid;this.nativeUid=null;this.inbox.set([]);this.notice.set(null);this.inboxError.set('');this.diagnostic.set(emptyDiagnostic());this.hidden.clear();this.read.clear();
   if(uid){this.restore();this.listenInbox(uid);}
   this.syncNative(uid,true);

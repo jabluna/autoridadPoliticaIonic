@@ -11,15 +11,15 @@
  <label>Departamento<input name="departamento" [(ngModel)]="form.departamento" [disabled]="!editing"></label><label>Municipio<input name="ciudad" [(ngModel)]="form.ciudad" [disabled]="!editing"></label>@if(isOwner){<label>Dirección<input name="direccion" [(ngModel)]="form.direccion" [disabled]="!editing"></label>}
  </div>@if(editing){<button type="submit" class="primary" [disabled]="busy">{{busy?'Guardando…':'Guardar cambios'}}</button>}</form></section>
  <section class="profile-card notification-card"><div class="section-head"><h2>Notificaciones del dispositivo</h2></div>
- @if(push.diagnostic();as d){
-  @if(d.native){
-   <div class="notification-state" [class.notification-active]="d.linked&&d.permission===true&&d.tokenReady&&d.optedIn&&push.remotePushStatus()==='Habilitado en OneSignal'&&push.deviceRegistration()==='Guardado y verificado en Firestore'" role="status">
+ @if(push.diagnostic().native){
+  @if(push.notificationState();as state){
+   <div class="notification-state" [class.notification-active]="state==='active'" [class.notification-pending]="state==='pending'||state==='checking'" role="status" aria-live="polite">
     <span class="notification-dot" aria-hidden="true"></span>
-    <div>@if(d.linked&&d.permission===true&&d.tokenReady&&d.optedIn&&push.remotePushStatus()==='Habilitado en OneSignal'&&push.deviceRegistration()==='Guardado y verificado en Firestore'){<strong>Notificaciones activas</strong><small>Tu dispositivo está listo para recibir avisos.</small>}@else{<strong>Notificaciones no activas</strong><small>{{d.permission===false?'Activa las notificaciones en los ajustes del teléfono.':'Verifica y sincroniza para habilitar las notificaciones.'}}</small>}</div>
+    <div><strong>{{state==='active'?'Notificaciones activas':state==='inactive'?'Notificaciones no activas':state==='checking'?'Verificando notificaciones…':'Notificaciones pendientes'}}</strong><small>{{push.notificationDescription()}}</small></div>
    </div>
-   <button type="button" class="secondary full" (click)="push.refreshSubscription()">Verificar y sincronizar</button>
-  }@else{<p>Las notificaciones push están disponibles en la aplicación móvil.</p>}
- }
+  }
+  <button type="button" class="secondary full" [disabled]="push.verifying()" (click)="push.refreshSubscription()">@if(push.verifying()){<ion-spinner name="crescent"></ion-spinner>}{{push.verifying()?'Sincronizando…':'Verificar y sincronizar'}}</button>
+ }@else{<p>Las notificaciones push están disponibles en la aplicación móvil.</p>}
  </section>
  <section class="profile-card plan-card"><div class="section-head"><div><small>MEMBRESÍA ACTUAL</small><h2>{{planName}}</h2></div><ion-icon name="diamond-outline"></ion-icon></div><div class="plan-details"><div><small>Capacidad de multired</small><strong>{{capacity}}</strong></div><div><small>Estado</small><strong>{{client['planActivo']===false?'Pendiente':'Activo'}}</strong></div></div>
  @if(isOwner&&isFree){<button class="premium" [disabled]="busy||hasPending||commercial.loading()||!!commercial.error()" (click)="requestPremium()"><ion-icon name="diamond-outline"></ion-icon>{{hasPending?'Solicitud Premium en curso':'Solicitar pasar a Premium'}}</button><p>Conserva tu equipo y tus datos hasta que Master apruebe el cambio.</p>}

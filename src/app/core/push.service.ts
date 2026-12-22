@@ -1,5 +1,5 @@
 import { InterfaceSoundService } from './interface-sound.service';
-import { Injectable, NgZone, inject, signal } from '@angular/core';
+import { Injectable, NgZone, inject, signal, computed } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { Platform } from '@ionic/angular/standalone';
 import OneSignal from 'onesignal-cordova-plugin';
@@ -41,6 +41,28 @@ export class PushService {
  readonly notice=signal<PushNotice|null>(null);
  readonly inbox=signal<PushNotice[]>([]);
  readonly diagnostic=signal<PushDiagnostic>(emptyDiagnostic());
+ readonly verifying=signal(false);
+ private readonly remoteDevice=signal<{subscriptionId:string;verified:boolean;state:string}|null>(null);
+ readonly notificationState=computed<'checking'|'active'|'inactive'|'pending'>(()=>{
+  const d=this.diagnostic(),remote=this.remoteDevice();
+  if(this.verifying())return 'checking';
+  if(d.permission===false)return 'inactive';
+  if(d.permission===null)return 'pending';
+  if(!d.linked||!d.subscriptionId||!d.tokenReady||!d.optedIn)return 'pending';
+  // Local readiness is independent of display text or Firestore network latency.
+  if(remote?.subscriptionId===d.subscriptionId&&remote.verified&&remote.state==='desactivado')return 'inactive';
+  return 'active';
+ });
+ readonly notificationDescription=computed(()=>{
+  const d=this.diagnostic(),remote=this.remoteDevice(),state=this.notificationState();
+  if(state==='checking')return 'Comprobando el permiso y la suscripción del dispositivo…';
+  if(d.permission===false)return 'Activa las notificaciones en los ajustes del teléfono.';
+  if(state==='inactive')return 'La suscripción requiere reactivación. Pulsa Verificar y sincronizar.';
+  if(state==='active')return remote?.subscriptionId===d.subscriptionId&&remote.verified&&remote.state==='habilitado'?'Tu dispositivo está listo para recibir avisos.':'Token activo. Verificación del servidor pendiente.';
+  if(d.permission===null)return 'Esperando la comprobación del dispositivo.';
+  if(!d.tokenReady)return 'Aún no hay token disponible. Verifica y sincroniza.';
+  return 'La vinculación de las notificaciones está pendiente.';
+ });
  readonly inboxError=signal('');
  get unreadCount(){return this.inbox().filter(x=>!x.leida).length;}
  private key(){return 'ap:push-inbox:'+this.uid;}
@@ -94,6 +116,7 @@ export class PushService {
    if(this.uid!==uid||this.retiringUid===uid)return;
    this.lastDeviceSync=fingerprint;this.lastDeviceSyncAt=Date.now();
    this.remoteNeedsRecovery=data.verificado===true&&data.estado==='desactivado';
+   this.zone.run(()=>this.remoteDevice.set({subscriptionId:d.subscriptionId!,verified:data.verificado===true,state:String(data.estado||'pendiente')}));
    this.zone.run(()=>{this.devicePath.set(typeof data.ruta==='string'?data.ruta:'');this.deviceRegistration.set(data.verificado?'Guardado y verificado en Firestore':'Guardado en Firestore · verificación OneSignal pendiente ('+String(data.verificacion||'pendiente')+')');this.remotePushStatus.set(data.estado==='habilitado'?'Habilitado en OneSignal':String(data.estado||'Pendiente')+(typeof data.notificationTypes==='number'?' · código '+data.notificationTypes:''));});
    if(this.remoteNeedsRecovery)this.scheduleRecovery(uid);
    if(!data.verificado){clearTimeout(this.deviceRetry);this.deviceRetry=setTimeout(()=>{if(this.uid===uid&&this.retiringUid!==uid)void this.inspectNative(uid);},65000);}
@@ -213,10 +236,15 @@ export class PushService {
    await this.inspectNative(uid);
   }).catch(e=>{console.warn('OneSignal:',e);if(this.uid===uid)this.zone.run(()=>this.diagnostic.set({...emptyDiagnostic(),status:'Error al vincular OneSignal'}));});
  }
- refreshSubscription(){this.lastDeviceSync='';this.lastOptInAt=0;this.recoveryAttempts=0;clearTimeout(this.recoveryTimer);this.recoveryTimer=undefined;if(this.uid)this.syncNative(this.uid,true,true);}
+ async refreshSubscription():Promise<void>{
+  const uid=this.uid;if(!uid||!Capacitor.isNativePlatform()||this.verifying())return;
+  this.verifying.set(true);this.lastDeviceSync='';this.lastOptInAt=0;this.recoveryAttempts=0;clearTimeout(this.recoveryTimer);this.recoveryTimer=undefined;
+  try{this.syncNative(uid,true,true);await this.queue;await this.deviceQueue;}
+  finally{if(this.uid===uid)this.zone.run(()=>this.verifying.set(false));}
+ }
  sync(uid:string|null):void{
   if(this.uid===uid)return;
-  clearTimeout(this.deviceRetry);clearTimeout(this.recoveryTimer);this.recoveryTimer=undefined;this.recoveryAttempts=0;this.lastOptInAt=0;this.needsSessionOptIn=true;this.loginRequestedFor=null;this.loginRequestedAt=0;this.remoteNeedsRecovery=false;this.remotePushStatus.set('Pendiente de consultar');this.retiringUid=null;this.lastDeviceSync='';this.lastDeviceSyncAt=0;this.deviceRegistration.set('Pendiente de registrar');this.devicePath.set('');
+  clearTimeout(this.deviceRetry);clearTimeout(this.recoveryTimer);this.recoveryTimer=undefined;this.recoveryAttempts=0;this.lastOptInAt=0;this.needsSessionOptIn=true;this.loginRequestedFor=null;this.loginRequestedAt=0;this.remoteNeedsRecovery=false;this.remotePushStatus.set('Pendiente de consultar');this.remoteDevice.set(null);this.verifying.set(false);this.retiringUid=null;this.lastDeviceSync='';this.lastDeviceSyncAt=0;this.deviceRegistration.set('Pendiente de registrar');this.devicePath.set('');
   this.stopInbox?.();this.stopInbox=undefined;this.uid=uid;this.nativeUid=null;this.inbox.set([]);this.notice.set(null);this.inboxError.set('');this.diagnostic.set(emptyDiagnostic());this.hidden.clear();this.read.clear();
   if(uid){this.restore();this.listenInbox(uid);}
   this.syncNative(uid,true);

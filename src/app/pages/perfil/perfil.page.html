@@ -18,13 +18,15 @@
  <section class="profile-card"><div class="section-head"><div><h2>Canal cliente ↔ Master</h2><p>Consulta respuestas, cotizaciones y estados de tus solicitudes.</p></div><ion-icon name="mail-outline"></ion-icon></div>
  @if(commercial.error()){<p class="error">{{commercial.error()}}</p>}
  @if(commercial.loading()){<p>Cargando solicitudes…</p>}
- @else if(selected;as r){
+ @else if(selected){
+ @if(selected;as r){
  <button class="secondary" (click)="selectedId='';reply=''">← Todas las solicitudes</button><h3>{{label(r)}}</h3><span class="state">{{status(r.estado)}}</span>
  @if(r.respuestaAdmin||r.observacionAdmin||r.notaAdmin){<div class="reply master"><small>RESPUESTA DE MASTER</small><p>{{r.respuestaAdmin||r.observacionAdmin||r.notaAdmin}}</p></div>}
  @if((r.valorAdicional||0)>0){<p><strong>Cotización: {{money(r.valorAdicional)}}</strong></p>}
  @if(safeUrl(r.comprobantePago?.url);as receiptUrl){<a [href]="receiptUrl" target="_blank" rel="noopener noreferrer">Ver comprobante enviado</a>}
  <div class="thread">@for(m of selectedMessages;track m.id){<div class="reply" [class.master]="m.autor==='master'"><small>{{m.autor==='master'?'MASTER':'TÚ'}} · {{date(m.creadoEn)}}</small><p>{{m.mensaje}}</p>@if(safeUrl(m.adjunto?.url);as url){<a [href]="url" target="_blank" rel="noopener noreferrer">{{m.adjunto?.nombre||'Ver archivo'}}</a>}</div>}@empty{<p>Aún no hay mensajes en esta solicitud.</p>}</div>
  @if(canReply){<label class="reply-label">Mensaje para Master<textarea [(ngModel)]="reply" maxlength="2000" rows="3" placeholder="Escribe tu mensaje"></textarea></label><button class="primary" [disabled]="busy||!reply.trim()" (click)="sendReply()">Enviar mensaje al Master</button>@if((r.valorAdicional||0)>0||r.estado==='pago_pendiente'){<label class="receipt">Adjuntar comprobante de pago<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" [disabled]="busy" (change)="receipt($event)"></label>}}
+ }
  }@else{
  @for(r of commercial.requests();track r.id){<button class="request-row" (click)="openRequest(r)"><div><strong>{{label(r)}}</strong><small>{{date(r.creadoEn)}} · {{status(r.estado)}}</small></div><ion-icon name="chevron-forward-outline"></ion-icon></button>}@empty{<p>No tienes solicitudes comerciales.</p>}
  @if(isFree&&!hasPending){<button class="premium" [disabled]="busy||!!commercial.error()" (click)="requestPremium()">Solicitar pasar a Premium</button>}

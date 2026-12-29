@@ -102,7 +102,7 @@ export class ConfiguracionCampanaPage implements OnInit {
   private validate(step:number):boolean{
     this.error='';
     if(step===1&&!this.allowed(this.form.corporacion)){this.requestUpgrade=this.form.corporacion;return false;}
-    if(step===2&&(!this.form.nombreCampana.trim()||(!this.isSilueta&&!this.form.candidato.trim()))){this.error='Completa el nombre del grupo de trabajo'+(this.isSilueta?'.':' y el candidato.');return false;}
+    if(step===2&&(!this.form.nombreCampana.trim()||(!this.isSilueta&&!this.form.candidato.trim()))){this.error='Completa el nombre del equipo de trabajo'+(this.isSilueta?'.':' y el candidato.');return false;}
     if(step===2&&(!Number.isSafeInteger(Number(this.form.metaVotos))||Number(this.form.metaVotos)<1)){this.error='Indica una meta estimada de votos mayor que cero.';return false;}
     if(step===3&&this.form.tipo!=='nacional'&&(!this.form.departamento||(this.form.tipo==='municipal'&&!this.form.municipio))){this.error='Selecciona el departamento y, si corresponde, el municipio.';return false;}
     if(step===4&&this.needsVotingPlaces&&this.form.alcancePuestos==='seleccionados'&&!this.form.puestosSeleccionados.length){this.error='Selecciona al menos un puesto de votación.';return false;}

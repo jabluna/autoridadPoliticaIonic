@@ -14,7 +14,7 @@ import { firebaseConfig, storage } from '../../core/firebase';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 interface Campaign {id:string;nombreCampana:string;estado:string;metaVotos?:number;departamento?:string;municipio?:string;}
-interface Leader {puntuacion?:number;id:string;nombre:string;apellido:string;email:string;telefono:string;ciudad:string;departamento:string;padreId:string|null;nivel:number;estado:string;fotoUrl?:string;estimacionVotos:number;votosEstimadosSubarbol:number;votosRealesSubarbol:number;etiquetaId:string;multinodo?:boolean;}
+interface Leader {identificacion?:string;edad?:number|null;puntuacion?:number;id:string;nombre:string;apellido:string;email:string;telefono:string;ciudad:string;departamento:string;padreId:string|null;nivel:number;estado:string;fotoUrl?:string;estimacionVotos:number;votosEstimadosSubarbol:number;votosRealesSubarbol:number;etiquetaId:string;multinodo?:boolean;}
 interface Person {responsableNombre?:string;reunionEstado?:string;reunionId?:string;fechaReunion?:string;lugarReunion?:string;identificacion?:string;departamento?:string;responsableId?:string|null;id:string;nombre:string;apellido:string;telefono:string;email:string;ciudad:string;etiquetaId:string;observaciones:string;}
 @Component({selector:'app-mi-red',standalone:true,imports:[FormsModule,IonContent,IonIcon,IonSpinner],templateUrl:'./mired.page.html',styleUrls:['./mired.page.scss']})
 export class MiRedPage implements OnInit,OnDestroy {
@@ -24,7 +24,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  labels:Record<string,{nombre:string;color:string}>={};view:'grafica'|'tabla'|'comunidad'='grafica';search='';page=1;pageSize=10;
  stats:Record<string,{votos:number;directos:number;profundidad:number}>={};meetingStats:Record<string,{cantidad:number;personas:number}>={};statsReady=false;
  loading=true;branchLoading=false;peopleLoading=false;error='';menuOpen=false;detail:Leader|null=null;actionsFor:Leader|null=null;notesFor:Leader|null=null;notes:Array<{id:string;texto:string;fecha:Date|null}>=[];noteText='';editingNoteId='';notesBusy=false;peopleOwner:string|null=null;message='';
- leaderFormOpen=false;leaderFromPerson:Person|null=null;leaderParentId:string|null=null;leaderBusy=false;leaderPhoto:File|null=null;leaderPhotoPreview='';leaderForm={nombre:'',apellido:'',email:'',telefono:'',identificacion:'',departamento:'',ciudad:'',edad:'',password:'',multinodo:true,etiquetaId:'',estimacionVotos:0};
+ leaderFormOpen=false;editingLeader:Leader|null=null;private leaderEditIdentity='';private leaderEditCampaign='';leaderFromPerson:Person|null=null;leaderParentId:string|null=null;leaderBusy=false;leaderPhoto:File|null=null;leaderPhotoPreview='';leaderForm={nombre:'',apellido:'',email:'',telefono:'',identificacion:'',departamento:'',ciudad:'',edad:'',password:'',multinodo:true,etiquetaId:'',estimacionVotos:0};
  personFormOpen=false;personBusy=false;personOwner:string|null=null;personForm={nombre:'',apellido:'',email:'',telefono:'',identificacion:'',departamento:'',ciudad:'',etiquetaId:'',observaciones:'',fechaReunion:'',lugarReunion:''};catalog:Record<string,Record<string,unknown>>={};catalogError='';meetingsData:Array<{id:string;responsableId:string|null;fecha:string;lugar:string;estado:string;cantidad:number;departamento:string;ciudad:string;created:number;aportes:Record<string,number>}>=[];
  get labelEntries():Array<{key:string;value:{nombre:string;color:string}}>{return Object.entries(this.labels).map(([key,value])=>({key,value}));}
  get departments():string[]{return Object.keys(this.catalog).sort((a,b)=>a.localeCompare(b,'es'));}
@@ -238,15 +238,67 @@ export class MiRedPage implements OnInit,OnDestroy {
   if(!this.isOwner && (!parent||parent===this.rootId&&this.focus?.multinodo===false)){
    this.message='Este responsable no tiene habilitada la creación de líderes.';return;
   }
-  this.actionsFor=null;this.leaderFromPerson=person;this.leaderParentId=parent;this.leaderPhoto=null;this.leaderPhotoPreview='';
+  this.actionsFor=null;this.editingLeader=null;this.leaderFromPerson=person;this.leaderParentId=parent;this.leaderPhoto=null;this.leaderPhotoPreview='';
   this.leaderForm={nombre:person?.nombre||'',apellido:person?.apellido||'',email:person?.email||'',telefono:person?.telefono||'',identificacion:person?.identificacion||'',departamento:person?.departamento||'',ciudad:person?.ciudad||'',edad:'',password:'',multinodo:true,etiquetaId:person?.etiquetaId||Object.keys(this.labels)[0]||'',estimacionVotos:0};
   this.error='';this.message='';this.leaderFormOpen=true;
  }
+ openLeaderEdit(n:Leader):void{
+  if(!this.isOwner||!this.campaignId||!n.id||n.id==='gerencia'||n.estado==='inactivo'||this.leaderBusy)return;
+  this.actionsFor=null;this.editingLeader={...n};this.leaderEditIdentity=this.identity;this.leaderEditCampaign=this.campaignId;
+  this.leaderFromPerson=null;this.leaderParentId=n.padreId;this.leaderPhoto=null;this.leaderPhotoPreview=n.fotoUrl||'';
+  this.leaderForm={nombre:n.nombre||'',apellido:n.apellido||'',email:n.email||'',telefono:n.telefono||'',identificacion:n.identificacion||'',departamento:n.departamento||'',ciudad:n.ciudad||'',edad:n.edad==null?'':String(n.edad),password:'',multinodo:n.multinodo!==false,etiquetaId:n.etiquetaId||'',estimacionVotos:Number(n.estimacionVotos)||0};
+  this.error='';this.message='';this.leaderFormOpen=true;
+ }
+ private async saveLeaderEdit():Promise<void>{
+  const p=this.profile(),n=this.editingLeader,f={...this.leaderForm},campaign=this.leaderEditCampaign,identity=this.leaderEditIdentity,photo=this.leaderPhoto;
+  if(!p||!n||!this.isOwner||this.leaderBusy||identity!==this.identity||campaign!==this.campaignId)return;
+  this.error='';
+  if(!f.nombre.trim()||!f.apellido.trim()||!f.etiquetaId||!this.labels[f.etiquetaId]){this.error='Nombre, apellido y etiqueta válida son obligatorios.';return;}
+  const estimate=Number(f.estimacionVotos);
+  if(!Number.isSafeInteger(estimate)||estimate<0){this.error='La estimación debe ser un entero no negativo.';return;}
+  if(f.edad!==''&&f.edad!=null&&(!Number.isInteger(Number(f.edad))||Number(f.edad)<18||Number(f.edad)>120)){this.error='Ingresa una edad válida entre 18 y 120 años.';return;}
+  this.leaderBusy=true;
+  const current=()=>this.isOwner&&this.identity===identity&&this.campaignId===campaign;
+  try{
+   const base=doc(db,'clientes',p.clienteId,'campanas',campaign),nodes=collection(base,'nodos'),nodeRef=doc(nodes,n.id);
+   let newPhoto:string|undefined;
+   if(photo){
+    if(!['image/jpeg','image/png','image/webp'].includes(photo.type)||photo.size>2*1024*1024)throw Error('La foto debe ser JPG, PNG o WebP y pesar máximo 2 MB.');
+    const existing=await getDoc(nodeRef);if(!existing.exists()||existing.data()['estado']==='inactivo'||!current())throw Error('El líder no está disponible.');
+    const fileRef=storageRef(storage,'clientes/'+p.clienteId+'/campanas/'+campaign+'/lideres/'+n.id+'/foto-'+Date.now());
+    await uploadBytes(fileRef,photo,{contentType:photo.type});newPhoto=await getDownloadURL(fileRef);
+   }
+   if(!current())throw Error('La campaña o sesión cambió.');
+   const payload={nombre:f.nombre.trim(),apellido:f.apellido.trim(),telefono:f.telefono.trim(),identificacion:f.identificacion.trim(),departamento:f.departamento.trim(),ciudad:f.ciudad.trim(),edad:f.edad===''||f.edad==null?null:Number(f.edad),etiquetaId:f.etiquetaId,multinodo:f.multinodo,estimacionVotos:estimate};
+   await runTransaction(db,async tx=>{
+    if(!current())throw Error('La campaña o sesión cambió.');
+    const node=await tx.get(nodeRef);
+    if(!node.exists()||node.data()['estado']==='inactivo')throw Error('El líder ya no está disponible.');
+    const original=node.data();
+    const diff=estimate-Number(original['estimacionVotos']||0);
+    if(!Number.isSafeInteger(diff))throw Error('La estimación anterior es inconsistente.');
+    const parents:string[]=[],seen=new Set<string>([n.id]);let cursor=String(original['padreId']||'');
+    if(diff){while(cursor){
+     if(seen.has(cursor)||seen.size>=450)throw Error('La jerarquía es inconsistente o demasiado extensa para editar desde la app.');
+     seen.add(cursor);
+     const parent=await tx.get(doc(nodes,cursor));
+     if(!parent.exists()||parent.data()['estado']==='inactivo')throw Error('No se encontró un antecesor activo.');
+     parents.push(cursor);cursor=String(parent.data()['padreId']||'');
+    }}
+    tx.update(nodeRef,{...payload,...(newPhoto!==undefined?{fotoUrl:newPhoto}:{}),...(diff?{votosEstimadosSubarbol:increment(diff)}:{}),actualizadoEn:serverTimestamp()});
+    if(diff){for(const id of parents)tx.update(doc(nodes,id),{votosEstimadosSubarbol:increment(diff)});tx.set(doc(base,'metricas','red'),{votosEstimados:increment(diff)},{merge:true});}
+   });
+   if(!current())return;
+   this.leaderFormOpen=false;this.editingLeader=null;this.leaderPhoto=null;this.leaderPhotoPreview='';
+   this.message='Líder actualizado correctamente. Su cuenta y su estructura se conservan.';
+  }catch(e){if(current())this.error=e instanceof Error?e.message:'No fue posible editar el líder.';}
+  finally{this.leaderBusy=false;}
+ }
  onLeaderPhoto(event:Event):void{
   const file=(event.target as HTMLInputElement).files?.[0]||null;
-  if(!file){this.leaderPhoto=null;this.leaderPhotoPreview='';return;}
+  if(!file){this.leaderPhoto=null;this.leaderPhotoPreview=this.editingLeader?.fotoUrl||'';return;}
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>2*1024*1024){
-   this.error='La foto debe ser JPG, PNG o WebP y pesar máximo 2 MB.';this.leaderPhoto=null;this.leaderPhotoPreview='';return;
+   this.error='La foto debe ser JPG, PNG o WebP y pesar máximo 2 MB.';this.leaderPhoto=null;this.leaderPhotoPreview=this.editingLeader?.fotoUrl||'';return;
   }
   this.leaderPhoto=file;this.error='';
   const reader=new FileReader();
@@ -256,6 +308,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  openInviteLeader(person:Person):void{if(this.isOwner)this.openLeaderForm(this.consolidated?(person.responsableId??null):this.peopleOwner,person);}
  get leaderCities():string[]{return Object.keys(this.catalog[this.leaderForm.departamento]||{}).sort((a,b)=>a.localeCompare(b,'es'));}
  async submitLeaderInvitation():Promise<void>{
+  if(this.editingLeader){await this.saveLeaderEdit();return;}
   const p=this.profile(),f=this.leaderForm,parent=this.leaderParentId;
   if(!p||!this.campaignId||this.leaderBusy)return;
   this.error='';

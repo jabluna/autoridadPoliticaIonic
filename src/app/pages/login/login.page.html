@@ -68,6 +68,16 @@
           <h2 id="login-title">Bienvenido de nuevo<span class="headline-dot">.</span></h2>
           <p class="form-subheading">Ingresa con tus credenciales de Autoridad Política.</p>
 
+          @if (activationCode) {
+          <form (ngSubmit)="activateAccess()" novalidate>
+            <p class="form-subheading">Activa tu acceso: crea tu contraseña definitiva para {{ email }}.</p>
+            <div class="field-block"><label for="newPassword">NUEVA CONTRASEÑA</label><div class="input-holder"><ion-icon name="lock-closed-outline"></ion-icon><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" [(ngModel)]="newPassword" [disabled]="loading" required></div></div>
+            <div class="field-block"><label for="confirmNewPassword">CONFIRMAR CONTRASEÑA</label><div class="input-holder"><ion-icon name="lock-closed-outline"></ion-icon><input id="confirmNewPassword" name="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" [(ngModel)]="confirmNewPassword" [disabled]="loading" required></div></div>
+            @if(error){<div class="form-message form-message--error" role="alert">{{ error }}</div>}
+            <ion-button class="submit-button" expand="block" type="submit" [disabled]="loading">{{ loading ? 'Guardando...' : 'Crear mi contraseña' }}</ion-button>
+            <button type="button" class="text-action" (click)="cancelActivation()" [disabled]="loading">Volver al acceso</button>
+          </form>
+          } @else {
           <form (ngSubmit)="login()" novalidate>
             <div class="field-block">
               <label for="correo">CORREO ELECTRÓNICO</label>
@@ -81,7 +91,7 @@
               <label for="contrasena">CONTRASEÑA</label>
               <div class="input-holder">
                 <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
-                <input id="contrasena" name="contrasena" [type]="showPassword ? 'text' : 'password'" autocomplete="current-password" placeholder="Tu contraseña" [(ngModel)]="password" [disabled]="loading || secondaryLoading" required>
+                <input id="contrasena" name="contrasena" [type]="showPassword ? 'text' : 'password'" autocomplete="current-password" placeholder="Contraseña o clave temporal" [(ngModel)]="password" [disabled]="loading || secondaryLoading" required>
                 <button type="button" class="reveal-password" [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'" (click)="showPassword = !showPassword">
                   <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
                 </button>
@@ -113,6 +123,7 @@
               }
             </ion-button>
           </form>
+          }
 
           <div class="card-bottom">
             <span class="card-bottom__line"></span>

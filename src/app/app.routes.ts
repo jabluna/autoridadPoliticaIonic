@@ -12,6 +12,6 @@ export const routes: Routes = [
   { path: 'invitaciones', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/invitaciones/invitaciones.page').then(m => m.InvitacionesPage) },
   { path: 'autorizaciones-gestion', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/autorizaciones-gestion/autorizaciones-gestion.page').then(m => m.AutorizacionesGestionPage) },
   { path: 'medios', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/medios/medios.page').then(m => m.MediosPage) },
-  { path: 'galeria', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/pending-section/pending-section.page').then(m => m.PendingSectionPage) },
+  { path: 'galeria', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/galeria/galeria.page').then(m => m.GaleriaPage) },
   { path: '**', redirectTo: 'login' }
 ];

@@ -134,7 +134,7 @@
               }
             }
             @if (selectedLeader; as leader) {
-              <article class="leader-profile network-ficha" [class.multired]="leader.matrizDirectos>0">
+              <article class="leader-profile network-ficha" [class.multired]="leader.multinodo!==false">
 <div class="ficha-top"><span>Nivel {{leader.nivel || '—'}} · {{leader.multinodo!==false?'Crea red':'Sin red'}}</span><span class="leader-rating"><small>CALIFICACIÓN</small><strong>★ {{leader.puntuacion ?? '—'}} / 10</strong></span></div>
 <div class="leader-header">@if(leader.fotoUrl){<img [src]="leader.fotoUrl" [alt]="leader.nombre" class="leader-photo">}@else{<div class="leader-initial">{{leader.nombre.slice(0,2).toUpperCase()}}</div>}<div><h3>{{leader.nombre}}</h3><p>{{leader.ciudad}}</p></div></div>
 <div class="leader-metrics"><div><strong>{{format(leader.votos)}}</strong><span>Votos</span></div><div><strong>{{leader.matrizDirectos}} × {{leader.matrizProfundidad}}</strong><span>Matriz</span></div></div>

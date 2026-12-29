@@ -92,7 +92,22 @@ export class MiRedPage implements OnInit,OnDestroy {
  label(id:string):string{return this.labels[id]?.nombre||'Sin etiqueta';}
  ngOnInit():void{void this.load();void this.loadCatalog();}
  ionViewWillEnter():void{if(this.loadedIdentity!==this.identity){void this.load();return;}if(!this.loading)this.openRequestedNode();}
- private openRequestedNode():void{if(this.route.snapshot.queryParamMap.get('vista')==='personas'&&this.isOwner){if(!this.consolidated&&this.campaignId)void this.loadConsolidated();return;}const id=this.route.snapshot.queryParamMap.get('nodo');if(id&&this.canAccessNode(id)&&id!==this.focusId)this.openNode(id);}
+ recruitConversion:{id:string;campaign:string;clienteId:string;creadoPor:string;email:string}|null=null;
+ private pendingRecruitRequest='';
+ private async openRecruitment(id:string,campaign:string){
+  const p=this.profile(),key=campaign+':'+id;if(!p||this.pendingRecruitRequest===key||this.leaderBusy)return;this.pendingRecruitRequest=key;
+  try{
+   if(!/^[A-Za-z0-9_-]{1,150}$/.test(id)||!this.campaigns.some(x=>x.id===campaign)||(!this.isOwner&&p.campanaId!==campaign))throw Error('Registro no autorizado.');
+   if(this.campaignId!==campaign)await this.selectCampaign(campaign);
+   const s=await getDoc(doc(db,'clientes',p.clienteId,'campanas',campaign,'reclutados',id)),d=s.data();
+   if(!s.exists()||!d||d['consentimiento']!==true||(!this.isOwner&&d['creadoPor']!==p.uid)||this.campaignId!==campaign||this.profile()?.uid!==p.uid)throw Error('El registro no está disponible.');
+   const person:Person={id,nombre:String(d['nombre']||''),apellido:String(d['apellido']||''),email:String(d['email']||''),telefono:String(d['telefono']||''),etiquetaId:String(d['etiquetaId']||''),ciudad:'',observaciones:''};
+   this.openLeaderForm(this.isOwner?null:this.rootId,person);
+   if(this.leaderFormOpen&&this.leaderFromPerson?.id===id)this.recruitConversion={id,campaign,clienteId:p.clienteId,creadoPor:String(d['creadoPor']||''),email:person.email};
+  }catch(e){this.error=e instanceof Error?e.message:'No se pudo abrir el registro.';}
+  finally{this.pendingRecruitRequest='';void this.router.navigate([],{relativeTo:this.route,queryParams:{reclutado:null,campana:null},queryParamsHandling:'merge',replaceUrl:true});}
+ }
+ private openRequestedNode():void{const recruit=this.route.snapshot.queryParamMap.get('reclutado');if(recruit){void this.openRecruitment(recruit,this.route.snapshot.queryParamMap.get('campana')||this.campaignId);return;}if(this.route.snapshot.queryParamMap.get('vista')==='personas'&&this.isOwner){if(!this.consolidated&&this.campaignId)void this.loadConsolidated();return;}const id=this.route.snapshot.queryParamMap.get('nodo');if(id&&this.canAccessNode(id)&&id!==this.focusId)this.openNode(id);}
  ngOnDestroy():void{this.scopeVersion++;clearTimeout(this.scopeTimer);this.clearGlobalSearch();this.clearBranch();this.subscriptions.forEach(u=>u());}
  private clearBranch():void{this.branchSubs.forEach(u=>u());this.branchSubs=[];}
  async load():Promise<void>{
@@ -248,14 +263,14 @@ export class MiRedPage implements OnInit,OnDestroy {
   if(!this.isOwner && (!parent||parent===this.rootId&&this.focus?.multinodo===false)){
    this.message='Este responsable no tiene habilitada la creación de líderes.';return;
   }
-  this.actionsFor=null;this.editingLeader=null;this.leaderFromPerson=person;this.leaderParentId=parent;this.leaderPhoto=null;this.leaderPhotoPreview='';
+  this.recruitConversion=null;this.actionsFor=null;this.editingLeader=null;this.leaderFromPerson=person;this.leaderParentId=parent;this.leaderPhoto=null;this.leaderPhotoPreview='';
   this.leaderForm={nombre:person?.nombre||'',apellido:person?.apellido||'',email:person?.email||'',telefono:person?.telefono||'',identificacion:person?.identificacion||'',departamento:person?.departamento||'',ciudad:person?.ciudad||'',edad:'',password:'',multinodo:true,etiquetaId:person?.etiquetaId||Object.keys(this.labels)[0]||'',estimacionVotos:0};
   this.error='';this.message='';this.leaderFormOpen=true;
  }
  openLeaderEdit(n:Leader):void{
   if(!this.isOwner||!this.campaignId||!n.id||n.id==='gerencia'||n.estado==='inactivo'||this.leaderBusy)return;
   this.actionsFor=null;this.editingLeader={...n};this.leaderEditIdentity=this.identity;this.leaderEditCampaign=this.campaignId;
-  this.leaderFromPerson=null;this.leaderParentId=n.padreId;this.leaderPhoto=null;this.leaderPhotoPreview=n.fotoUrl||'';
+  this.recruitConversion=null;this.leaderFromPerson=null;this.leaderParentId=n.padreId;this.leaderPhoto=null;this.leaderPhotoPreview=n.fotoUrl||'';
   this.leaderForm={nombre:n.nombre||'',apellido:n.apellido||'',email:n.email||'',telefono:n.telefono||'',identificacion:n.identificacion||'',departamento:n.departamento||'',ciudad:n.ciudad||'',edad:n.edad==null?'':String(n.edad),password:'',multinodo:n.multinodo!==false,etiquetaId:n.etiquetaId||'',estimacionVotos:Number(n.estimacionVotos)||0};
   this.error='';this.message='';this.leaderFormOpen=true;
  }
@@ -319,7 +334,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  get leaderCities():string[]{return Object.keys(this.catalog[this.leaderForm.departamento]||{}).sort((a,b)=>a.localeCompare(b,'es'));}
  async submitLeaderInvitation():Promise<void>{
   if(this.editingLeader){await this.saveLeaderEdit();return;}
-  const p=this.profile(),f=this.leaderForm,parent=this.leaderParentId;
+  const p=this.profile(),f=this.leaderForm,parent=this.leaderParentId,recruit=this.recruitConversion;
   if(!p||!this.campaignId||this.leaderBusy)return;
   this.error='';
   if(!this.isOwner&& !parent){this.error='Un líder solo puede registrar descendientes de su red.';return;}
@@ -378,18 +393,26 @@ export class MiRedPage implements OnInit,OnDestroy {
    const email=f.email.trim().toLowerCase();
    const credential=await createUserWithEmailAndPassword(secondaryAuth,email,Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join(''));
    createdUid=credential.user.uid;
-   const nodeRef=doc(nodes),batch=writeBatch(db);
+   const nodeRef=doc(nodes);
    let fotoUrl='';
    if(this.leaderPhoto){const photoRef=storageRef(storage,'clientes/'+p.clienteId+'/campanas/'+this.campaignId+'/lideres/'+nodeRef.id+'/foto-'+Date.now());await uploadBytes(photoRef,this.leaderPhoto,{contentType:this.leaderPhoto.type});fotoUrl=await getDownloadURL(photoRef);}
    const payload={nombre:f.nombre.trim(),apellido:f.apellido.trim(),telefono:f.telefono.trim(),identificacion:f.identificacion.trim(),departamento:f.departamento.trim(),ciudad:f.ciudad.trim(),edad:f.edad?Number(f.edad):null,etiquetaId:f.etiquetaId};
-   batch.set(nodeRef,{...payload,fotoUrl,multinodo:f.multinodo,estimacionVotos:estimate,votosEstimadosSubarbol:estimate,votosRealesSubarbol:0,email,campanaId:this.campaignId,padreId:parent,nivel:level,uid:createdUid,estado:'activo',creadoEn:serverTimestamp(),actualizadoEn:serverTimestamp()});
-   batch.set(doc(db,'usuarios',createdUid),{uid:createdUid,email,nombre:payload.nombre,apellido:payload.apellido,rol:'red_usuario',estado:'activo',clienteId:p.clienteId,campanaId:this.campaignId,nodoId:nodeRef.id,creadoEn:serverTimestamp()});
-   for(const id of ancestors)batch.update(doc(nodes,id),{votosEstimadosSubarbol:increment(estimate)});
-   batch.set(doc(base,'metricas','red'),{votosEstimados:increment(estimate)},{merge:true});
-   await batch.commit();
+   await runTransaction(db,async tx=>{
+    if(recruit){
+     if(recruit.campaign!==this.campaignId||recruit.clienteId!==p.clienteId||this.profile()?.uid!==p.uid)throw Error('La sesión o campaña cambió.');
+     const sourceRef=doc(base,'reclutados',recruit.id),source=await tx.get(sourceRef),d=source.data();
+     if(!source.exists()||!d||d['consentimiento']!==true||d['creadoPor']!==recruit.creadoPor||d['email']!==recruit.email||(!this.isOwner&&d['creadoPor']!==p.uid))throw Error('El registro cambió o ya fue convertido.');
+     tx.delete(sourceRef);
+    }
+   tx.set(nodeRef,{...payload,fotoUrl,multinodo:f.multinodo,estimacionVotos:estimate,votosEstimadosSubarbol:estimate,votosRealesSubarbol:0,email,campanaId:this.campaignId,padreId:parent,nivel:level,uid:createdUid,estado:'activo',creadoEn:serverTimestamp(),actualizadoEn:serverTimestamp()});
+   tx.set(doc(db,'usuarios',createdUid),{uid:createdUid,email,nombre:payload.nombre,apellido:payload.apellido,rol:'red_usuario',estado:'activo',clienteId:p.clienteId,campanaId:this.campaignId,nodoId:nodeRef.id,creadoEn:serverTimestamp()});
+   for(const id of ancestors)tx.update(doc(nodes,id),{votosEstimadosSubarbol:increment(estimate)});
+   tx.set(doc(base,'metricas','red'),{votosEstimados:increment(estimate)},{merge:true});
+   });
+
    let invitationUrl='';
     try{const response=await fetch('https://autoridad-politica-web--autoridadpolitica.us-central1.hosted.app/api/lideres/invitacion',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await getAuth().currentUser!.getIdToken()},body:JSON.stringify({uid:createdUid})});const data=await response.json();if(!response.ok||typeof data.url!=='string')throw Error('Invitación no disponible');invitationUrl=data.url;}catch{await sendEmailVerification(credential.user).catch(()=>undefined);}
-   this.leaderFormOpen=false;this.leaderFromPerson=null;this.leaderForm.password='';this.leaderPhoto=null;this.leaderPhotoPreview='';
+   this.leaderFormOpen=false;this.recruitConversion=null;this.leaderFromPerson=null;this.leaderForm.password='';this.leaderPhoto=null;this.leaderPhotoPreview='';
    this.message=invitationUrl?'Líder creado. Envía la invitación por WhatsApp.':'Líder guardado, pero no se pudo generar la invitación. Puede recuperar su contraseña por correo.';
     if(invitationUrl)window.location.assign(invitationUrl);
   }catch(e){

@@ -218,3 +218,5 @@
 .network-shell .leader-card .register-leader-button:disabled{opacity:.48;cursor:not-allowed}
 .network-shell .leader-card .register-leader-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 :host-context(.app-light) .network-shell .leader-card .register-leader-button:focus-visible{outline-color:#075e36}
+
+.access-panel{display:grid;gap:9px;margin:12px 0;padding:12px;border:1px solid var(--ion-color-step-200,#aebbd0);border-radius:12px;color:inherit}.access-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.access-panel p{margin:0;font-weight:600;color:#b7791f}.access-panel p.verified{color:#16a34a}.access-panel button{border:1px solid var(--ion-color-step-200,#aebbd0);border-radius:9px;padding:9px;background:transparent;color:inherit;font-weight:600}.access-panel button.access-resend{background:#15803d;color:#fff;border:0}.access-panel button:disabled{opacity:.5}.access-panel small{display:block;line-height:1.4}

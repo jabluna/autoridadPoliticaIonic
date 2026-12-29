@@ -1,0 +1,20 @@
+<ion-content class="invite-screen"><main class="invite-shell">
+<header><button type="button" class="back" aria-label="Volver" (click)="back()">←</button><div><small>AUTORIDAD POLÍTICA</small><h1>Invitaciones a campañas</h1></div></header>
+@if(isOwner){<section class="invite-card">
+<h2>Invitar a mi grupo de trabajo</h2><p>Selecciona una campaña y busca una cuenta de cliente ya registrada.</p>
+<label>Campaña<select [(ngModel)]="campaignId" [disabled]="sending||loading"><option value="">Selecciona una campaña</option>@for(c of campaigns;track c.id){<option [value]="c.id">{{c.nombre}}</option>}</select></label>
+<form (ngSubmit)="search()"><label>Buscar cuenta<input name="term" type="search" [ngModel]="term" (ngModelChange)="changeTerm($event)" placeholder="Nombre, correo o WhatsApp" maxlength="100" [disabled]="sending"></label><button type="submit" class="primary" [disabled]="searching||sending||term.trim().length<3">{{searching?'Buscando…':'Buscar'}}</button></form>
+@if(searchError){<p class="error" role="alert">{{searchError}}</p>}
+@if(searched&&!searching){<div class="results">@for(c of candidates;track c.id){<button type="button" class="candidate" [class.selected]="selected?.id===c.id" [disabled]="sending" (click)="selected=c"><strong>{{c.nombre}}</strong><small>{{c.correo||c.telefono||'Cuenta registrada'}}</small><span>{{selected?.id===c.id?'Seleccionado':'Seleccionar'}}</span></button>}@empty{<p>No se encontraron cuentas.</p>}</div>}
+@if(selected){<button class="primary" type="button" [disabled]="sending||!campaignId" (click)="invite()">{{sending?'Registrando…':'Enviar invitación'}}</button>}
+</section>}@else{<section class="invite-card"><p>Las vinculaciones entre campañas las gestionan los propietarios de las cuentas.</p></section>}
+<section class="invite-card"><div class="list-head"><h2>Solicitudes</h2><button type="button" (click)="load()" [disabled]="loading||sending||!!responding">Actualizar</button></div>
+<div class="tabs"><button [class.active]="filter==='pendientes'" (click)="filter='pendientes'">Pendientes ({{counts.pendientes}})</button><button [class.active]="filter==='aprobadas'" (click)="filter='aprobadas'">Aprobadas ({{counts.aprobadas}})</button><button [class.active]="filter==='historial'" (click)="filter='historial'">Historial ({{counts.historial}})</button>@if(isOwner){<button [class.active]="filter==='enviadas'" (click)="filter='enviadas'">Enviadas ({{counts.enviadas}})</button>}</div>
+@if(message){<p class="success" role="status">{{message}}</p>}@if(error){<p class="error" role="alert">{{error}}</p>}
+@if(loading){<p><ion-spinner name="crescent"></ion-spinner> Consultando invitaciones…</p>}@else{
+@for(item of visible;track item.id){<article class="request"><div class="list-head"><h3>{{item.campanaNombre||'Campaña'}}</h3><span class="status" [class.accepted]="item.estado==='aceptada'">{{label(item.estado)}}</span></div><p>{{filter==='enviadas'?'Destinatario: '+(item.destinatarioNombre||'Cuenta invitada'):'Invita: '+(item.emisorNombre||'Administrador')}} · {{item.categoria}}</p>@if(item.expiraEn){<small>Vence: {{date(item.expiraEn)}}</small>}@if(item.aceptadaEn){<small> · Aprobada: {{date(item.aceptadaEn)}}</small>}
+@if(isOwner&&filter!=='enviadas'&&item.estado==='pendiente'){<div class="actions"><button class="primary" [disabled]="!!responding" (click)="respond(item,'aceptar')">Aprobar</button><button class="secondary" [disabled]="!!responding" (click)="respond(item,'rechazar')">Rechazar</button></div>}
+@if(isOwner&&filter!=='enviadas'&&item.estado==='aceptada'){<button class="secondary" [disabled]="!!responding" (click)="respond(item,'retirar')">Retirarme de esta vinculación</button>}
+</article>}@empty{<p>No hay solicitudes en esta categoría.</p>}}
+</section><p class="footnote">Tu red original permanece en tu cuenta. La aceptación no habilita por sí sola el acceso a los datos compartidos.</p>
+</main></ion-content>

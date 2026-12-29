@@ -9,7 +9,7 @@ export const routes: Routes = [
   { path: 'perfil', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/perfil/perfil.page').then(m => m.PerfilPage) },
   { path: 'solicitudes-comerciales', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/perfil/perfil.page').then(m => m.PerfilPage) },
   { path: 'mired', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/mired/mired.page').then(m => m.MiRedPage) },
-  { path: 'invitaciones', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/pending-section/pending-section.page').then(m => m.PendingSectionPage) },
+  { path: 'invitaciones', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/invitaciones/invitaciones.page').then(m => m.InvitacionesPage) },
   { path: 'evolucion-historica', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/pending-section/pending-section.page').then(m => m.PendingSectionPage) },
   { path: 'autorizaciones-gestion', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/autorizaciones-gestion/autorizaciones-gestion.page').then(m => m.AutorizacionesGestionPage) },
   { path: 'medios', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/medios/medios.page').then(m => m.MediosPage) },

@@ -6,12 +6,11 @@ import {Capacitor} from '@capacitor/core';
 import {Filesystem,Directory} from '@capacitor/filesystem';
 import {Share} from '@capacitor/share';
 import {auth} from '../../core/firebase';
-import {AuthService} from '../../core/auth.service';
 type Ticket={id:string;asunto:string;categoria:string;estado:string;nuevoCliente:boolean};
 type Message={id:string;autor:string;autorNombre:string;mensaje:string;creadoEn:string;adjunto?:{nombre:string}};
 @Component({selector:'app-soporte',standalone:true,imports:[FormsModule,IonContent],templateUrl:'./soporte.page.html',styleUrls:['./soporte.page.scss']})
 export class SoportePage implements OnInit,OnDestroy{
- private router=inject(Router);private access=inject(AuthService);
+ private router=inject(Router);
  readonly categories=['Comercial','Soporte técnico','Facturación y pagos','Sugerencias y mejoras','Otras solicitudes'];
  readonly states:Record<string,string>={pendiente:'Pendiente',en_gestion:'En gestión',respondida:'Respondida',resuelta:'Resuelta'};
  rows:Ticket[]=[];messages:Message[]=[];selected:Ticket|null=null;creating=false;loading=true;busy=false;error='';category=this.categories[0];subject='';body='';file:File|null=null;search='';filter='';owner=false;

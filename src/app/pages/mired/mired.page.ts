@@ -1,3 +1,4 @@
+import { combinarEtiquetas } from '../../core/etiquetas';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -118,7 +119,7 @@ export class MiRedPage implements OnInit,OnDestroy {
    if(this.isOwner){const snap=await getDocs(collection(db,'clientes',p.clienteId,'campanas'));this.campaigns=snap.docs.map(x=>({id:x.id,nombreCampana:String(x.data()['nombreCampana']||x.id),estado:String(x.data()['estado']||'inactiva'),metaVotos:Number(x.data()['metaVotos']||0),departamento:String(x.data()['departamento']||''),municipio:String(x.data()['municipio']||'')}));}
    else{this.campaigns=[{id:p.campanaId||'',nombreCampana:'Mi campaña',estado:'activa'}];}
    const labelsRef=collection(db,'clientes',p.clienteId,'etiquetasNodo');
-   this.subscriptions.push(onSnapshot(labelsRef,snap=>{const values:typeof this.labels={};snap.forEach(x=>{if(!x.data()['eliminada'])values[x.id]={nombre:String(x.data()['nombre']||''),color:String(x.data()['color']||'#65c991')};});this.labels=values;},()=>{}));
+   this.subscriptions.push(onSnapshot(labelsRef,snap=>{this.labels=combinarEtiquetas(snap.docs.map(x=>({id:x.id,nombre:String(x.data()['nombre']||''),color:String(x.data()['color']||'#65c991'),eliminada:x.data()['eliminada']===true})));},()=>{this.labels={};this.error='No se pudieron cargar las etiquetas. Revisa los permisos de Firestore.';}));
    this.campaignId=this.campaigns.find(x=>x.id===localStorage.getItem('ap:campana:'+p.clienteId))?.id||this.campaigns.find(x=>x.estado==='activa')?.id||this.campaigns[0]?.id||'';
    if(this.campaignId){await this.selectCampaign(this.campaignId);this.openRequestedNode();}
   }catch(e){console.error(e);this.error='No fue posible cargar la red. Revisa los permisos de Firebase.';}

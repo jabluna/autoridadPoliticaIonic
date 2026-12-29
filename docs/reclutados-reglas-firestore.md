@@ -24,6 +24,64 @@ match /clientes/{clienteId}/campanas/{campanaId}/reclutados/{registroId} {
   function puedeGestionar() {
     return miembro() && (titular() || resource.data.creadoPor == request.auth.uid);
   }
+  function etiquetaValida(id) {
+    let path = /databases/$(database)/documents/clientes/$(clienteId)/etiquetasNodo/$(id);
+    return id.matches('^[A-Za-z0-9_-]{1,150}
+    let d = request.resource.data;
+    return d.keys().hasAll(['nombre','apellido','email','telefono','etiquetaId','consentimiento','creadoPor','creadoEn','actualizadoEn'])
+      && d.keys().hasOnly(['nombre','apellido','email','telefono','etiquetaId','consentimiento','creadoPor','creadoEn','actualizadoEn'])
+      && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 100
+      && d.apellido is string && d.apellido.size() > 0 && d.apellido.size() <= 100
+      && d.email is string && d.email.size() > 3 && d.email.size() <= 254
+      && d.telefono is string && d.telefono.size() >= 8 && d.telefono.size() <= 30
+      && d.etiquetaId is string && d.etiquetaId.size() > 0
+      && etiquetaValida(d.etiquetaId)
+      && d.consentimiento == true
+      && d.creadoPor is string && d.creadoEn is timestamp
+      && d.actualizadoEn == request.time;
+  }
+  allow get, list: if puedeGestionar();
+  allow create: if miembro() && datosValidos()
+      && request.resource.data.creadoPor == request.auth.uid
+      && request.resource.data.creadoEn == request.time;
+  allow update: if puedeGestionar() && datosValidos()
+      && request.resource.data.creadoPor == resource.data.creadoPor
+      && request.resource.data.creadoEn == resource.data.creadoEn;
+  allow delete: if puedeGestionar();
+}
+```
+
+Conversión: la app abre el formulario de Mi red con los datos originales y conserva los límites y permisos del plan. El documento del directorio se elimina en la misma transacción de Firestore que crea el nodo y el perfil de acceso. La cuenta de Firebase Auth se crea antes de la transacción, conforme al flujo existente: si Firestore falla, revisa si quedó una cuenta Auth sin perfil antes de reintentar. WhatsApp se abre después de que la transacción se haya guardado.
+)
+      && ((exists(path) && get(path).data.get('eliminada', false) != true)
+          || (!exists(path) && id.matches('^predeterminada-([0-9]|1[0-5])
+    let d = request.resource.data;
+    return d.keys().hasAll(['nombre','apellido','email','telefono','etiquetaId','consentimiento','creadoPor','creadoEn','actualizadoEn'])
+      && d.keys().hasOnly(['nombre','apellido','email','telefono','etiquetaId','consentimiento','creadoPor','creadoEn','actualizadoEn'])
+      && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 100
+      && d.apellido is string && d.apellido.size() > 0 && d.apellido.size() <= 100
+      && d.email is string && d.email.size() > 3 && d.email.size() <= 254
+      && d.telefono is string && d.telefono.size() >= 8 && d.telefono.size() <= 30
+      && d.etiquetaId is string && d.etiquetaId.size() > 0
+      && etiquetaValida(d.etiquetaId)
+      && d.consentimiento == true
+      && d.creadoPor is string && d.creadoEn is timestamp
+      && d.actualizadoEn == request.time;
+  }
+  allow get, list: if puedeGestionar();
+  allow create: if miembro() && datosValidos()
+      && request.resource.data.creadoPor == request.auth.uid
+      && request.resource.data.creadoEn == request.time;
+  allow update: if puedeGestionar() && datosValidos()
+      && request.resource.data.creadoPor == resource.data.creadoPor
+      && request.resource.data.creadoEn == resource.data.creadoEn;
+  allow delete: if puedeGestionar();
+}
+```
+
+Conversión: la app abre el formulario de Mi red con los datos originales y conserva los límites y permisos del plan. El documento del directorio se elimina en la misma transacción de Firestore que crea el nodo y el perfil de acceso. La cuenta de Firebase Auth se crea antes de la transacción, conforme al flujo existente: si Firestore falla, revisa si quedó una cuenta Auth sin perfil antes de reintentar. WhatsApp se abre después de que la transacción se haya guardado.
+)));
+  }
   function datosValidos() {
     let d = request.resource.data;
     return d.keys().hasAll(['nombre','apellido','email','telefono','etiquetaId','consentimiento','creadoPor','creadoEn','actualizadoEn'])
@@ -33,7 +91,7 @@ match /clientes/{clienteId}/campanas/{campanaId}/reclutados/{registroId} {
       && d.email is string && d.email.size() > 3 && d.email.size() <= 254
       && d.telefono is string && d.telefono.size() >= 8 && d.telefono.size() <= 30
       && d.etiquetaId is string && d.etiquetaId.size() > 0
-      && exists(/databases/$(database)/documents/clientes/$(clienteId)/etiquetasNodo/$(d.etiquetaId))
+      && etiquetaValida(d.etiquetaId)
       && d.consentimiento == true
       && d.creadoPor is string && d.creadoEn is timestamp
       && d.actualizadoEn == request.time;

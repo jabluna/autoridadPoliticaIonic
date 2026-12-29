@@ -13,7 +13,7 @@
   @if(loading){<div class="loading"><ion-spinner></ion-spinner> Cargando campañas...</div>}
   @else {
     <section class="stats"><div><span>Campañas registradas</span><strong>{{campaigns.length}}</strong></div><div><span>Campañas activas</span><strong>{{activeCampaignCount}}</strong></div><div><span>Niveles permitidos</span><strong [class.unlimited]="isPaid">{{networkCapacity}}</strong></div></section>
-    @if(isFree){<div class="plan-note"><ion-icon name="layers-outline"></ion-icon><div><strong>Plan Free · Silueta</strong><p>Configura tu grupo de trabajo. Para convertirlo en una campaña electoral, solicita una ampliación al Master.</p></div></div>}
+    @if(isFree){<div class="plan-note"><ion-icon name="layers-outline"></ion-icon><div><strong>Plan Free · Silueta</strong><p>Configura tu equipo de trabajo. Para convertirlo en una campaña electoral, solicita una ampliación al Master.</p></div></div>}
     <div class="list-heading"><h2>Mis campañas</h2><span>{{campaigns.length}} registros</span></div>
     <div class="campaign-list">
     @for(c of campaigns;track c.id){
@@ -48,7 +48,7 @@
 }
 @if(step===2){
   <div class="campaign-fields">
-    <label>Nombre del grupo de trabajo / campaña *<input [(ngModel)]="form.nombreCampana" placeholder="Nombre del equipo"></label>
+    <label>Nombre del equipo de trabajo / campaña *<input [(ngModel)]="form.nombreCampana" placeholder="Nombre del equipo"></label>
     <label>Meta estimada de votos por objetivo electoral *<input type="number" min="1" step="1" [(ngModel)]="form.metaVotos" placeholder="Ej. 1000"></label>
     @if(!isSilueta){
       <label>Candidato o cabeza de lista *<input [(ngModel)]="form.candidato" placeholder="Nombre del candidato"></label>

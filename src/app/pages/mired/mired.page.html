@@ -8,7 +8,7 @@
 @if(!campaignId){<div class="empty">No hay campañas asociadas a esta cuenta.</div>}
 @else{
 <section class="network-title"><h1>RED de <span>{{ownerName}}</span></h1></section>
-@if(isOwner){<button type="button" class="consolidated-trigger" (click)="navigate('/invitaciones')"><ion-icon name="person-add-outline"></ion-icon> Invitar a mi grupo de trabajo</button><button class="consolidated-trigger" (click)="loadConsolidated()"> <ion-icon name="people-outline"></ion-icon> Ver reuniones y personas</button>}
+@if(isOwner){<button type="button" class="consolidated-trigger" (click)="navigate('/invitaciones')"><ion-icon name="person-add-outline"></ion-icon> Invitar a mi equipo de trabajo</button><button class="consolidated-trigger" (click)="loadConsolidated()"> <ion-icon name="people-outline"></ion-icon> Ver reuniones y personas</button>}
 <div class="floating-search-tools">
 <div class="floating-search-buttons">
 @if(isOwner && view!=='comunidad'){<button type="button" class="floating-search-button" [class.active]="searchMode==='global'" [attr.aria-expanded]="searchMode==='global'" aria-label="Buscar en toda la red" title="Buscar en toda la red" (click)="toggleSearch('global')"><ion-icon name="people-outline"></ion-icon><ion-icon class="mini-search" name="search-outline"></ion-icon></button>}

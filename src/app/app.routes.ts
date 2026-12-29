@@ -7,6 +7,7 @@ export const routes: Routes = [
   { path: 'dashboard', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/dashboard/dashboard.page').then(m => m.DashboardPage) },
   { path: 'configuracion-campana', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/configuracion-campana/configuracion-campana.page').then(m => m.ConfiguracionCampanaPage) },
   { path: 'perfil', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/perfil/perfil.page').then(m => m.PerfilPage) },
+  { path: 'soporte', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/soporte/soporte.page').then(m => m.SoportePage) },
   { path: 'solicitudes-comerciales', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/perfil/perfil.page').then(m => m.PerfilPage) },
   { path: 'mired', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/mired/mired.page').then(m => m.MiRedPage) },
   { path: 'invitaciones', canActivate: [requireSessionGuard], loadComponent: () => import('./pages/invitaciones/invitaciones.page').then(m => m.InvitacionesPage) },

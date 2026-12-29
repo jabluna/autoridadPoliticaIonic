@@ -316,7 +316,7 @@ export class MiRedPage implements OnInit,OnDestroy {
   if(!f.nombre.trim()||!f.apellido.trim()||!f.email.trim()||!f.etiquetaId||!this.labels[f.etiquetaId]){
    this.error='Nombre, apellido, correo y etiqueta válida son obligatorios.';return;
   }
-  if(f.password.length<6){this.error='La contraseña inicial debe tener al menos seis caracteres.';return;}
+  if(f.telefono.replace(/\D/g,'').length<8){this.error='Ingresa un WhatsApp válido.';return;}
   const estimate=Number(f.estimacionVotos);
   if(!Number.isSafeInteger(estimate)||estimate<0){this.error='La estimación debe ser un entero no negativo.';return;}
   if(f.edad&&( !Number.isInteger(Number(f.edad))||Number(f.edad)<18||Number(f.edad)>120)){
@@ -366,7 +366,7 @@ export class MiRedPage implements OnInit,OnDestroy {
    secondary=initializeApp(firebaseConfig,'crear-lider-'+Date.now()+'-'+Math.random().toString(36).slice(2));
    const secondaryAuth=getAuth(secondary);
    const email=f.email.trim().toLowerCase();
-   const credential=await createUserWithEmailAndPassword(secondaryAuth,email,f.password);
+   const credential=await createUserWithEmailAndPassword(secondaryAuth,email,Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join(''));
    createdUid=credential.user.uid;
    const nodeRef=doc(nodes),batch=writeBatch(db);
    let fotoUrl='';
@@ -377,10 +377,11 @@ export class MiRedPage implements OnInit,OnDestroy {
    for(const id of ancestors)batch.update(doc(nodes,id),{votosEstimadosSubarbol:increment(estimate)});
    batch.set(doc(base,'metricas','red'),{votosEstimados:increment(estimate)},{merge:true});
    await batch.commit();
-   let verificationSent=false;
-   try{await sendEmailVerification(credential.user);verificationSent=true;}catch(e){console.warn('No se pudo enviar verificación al nuevo líder',e);}
+   let invitationUrl='';
+    try{const response=await fetch('https://autoridad-politica-web--autoridadpolitica.us-central1.hosted.app/api/lideres/invitacion',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await getAuth().currentUser!.getIdToken()},body:JSON.stringify({uid:createdUid})});const data=await response.json();if(!response.ok||typeof data.url!=='string')throw Error('Invitación no disponible');invitationUrl=data.url;}catch{await sendEmailVerification(credential.user).catch(()=>undefined);}
    this.leaderFormOpen=false;this.leaderFromPerson=null;this.leaderForm.password='';this.leaderPhoto=null;this.leaderPhotoPreview='';
-   this.message=verificationSent?'Líder y cuenta creados. Se envió un correo de verificación.':'Líder y cuenta creados, pero no se pudo enviar el correo de verificación. Puede solicitarlo desde Login.';
+   this.message=invitationUrl?'Líder creado. Envía la invitación por WhatsApp.':'Líder guardado, pero no se pudo generar la invitación. Puede recuperar su contraseña por correo.';
+    if(invitationUrl)window.location.assign(invitationUrl);
   }catch(e){
    console.error('No se pudo crear líder',e);
    this.error=(createdUid?'Authentication pudo crear una cuenta sin finalizar Firestore. Comprueba el usuario antes de volver a intentar. ':'')+(e instanceof Error?e.message:'No fue posible crear el líder.');

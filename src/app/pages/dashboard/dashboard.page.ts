@@ -5,6 +5,7 @@ import { InterfaceSoundService } from '../../core/interface-sound.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, OnInit, inject } from '@angular/core';
 import { GalleryComponent } from './gallery.component';
+import { ReclutadosComponent } from './reclutados.component';
 import { ElectoralChartComponent } from './electoral-chart.component';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -54,7 +55,7 @@ const EMPTY_METRICS: NetworkMetrics = {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [GalleryComponent, ElectoralChartComponent, FormsModule, IonContent, IonIcon, IonSpinner, IonModal],
+  imports: [ReclutadosComponent, GalleryComponent, ElectoralChartComponent, FormsModule, IonContent, IonIcon, IonSpinner, IonModal],
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss']
 })

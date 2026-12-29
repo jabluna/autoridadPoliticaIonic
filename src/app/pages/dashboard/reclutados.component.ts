@@ -1,3 +1,4 @@
+import { combinarEtiquetas } from '../../core/etiquetas';
 import {Component,Input,OnChanges,OnDestroy,inject} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
@@ -16,14 +17,15 @@ export class ReclutadosComponent implements OnChanges,OnDestroy{
  constructor(){addIcons({createOutline,trashOutline,personAddOutline,searchOutline});}
  get labelEntries(){return Object.entries(this.labels).map(([id,data])=>({id,...data})).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));}
  get filtered(){const q=this.search.trim().toLocaleLowerCase('es');return this.rows.filter(r=>!q||[r.nombre,r.apellido,r.email,r.telefono,this.labels[r.etiquetaId]?.nombre||''].join(' ').toLocaleLowerCase('es').includes(q));}
- get pages(){return Math.max(1,Math.ceil(this.filtered.length/10));}
- get visible(){return this.filtered.slice((Math.min(this.page,this.pages)-1)*10,Math.min(this.page,this.pages)*10);}
+ readonly pageSize=10;
+ get pages(){return Math.max(1,Math.ceil(this.filtered.length/this.pageSize));}
+ get visible(){return this.filtered.slice((Math.min(this.page,this.pages)-1)*this.pageSize,Math.min(this.page,this.pages)*this.pageSize);}
  private base(){return collection(db,'clientes',this.clienteId,'campanas',this.campaignId,'reclutados');}
  private stop(){this.stops.forEach(fn=>fn());this.stops=[];++this.revision;}
  ngOnChanges(){const scope=[this.clienteId,this.campaignId,this.uid,this.owner].join(':');if(scope===this.scope)return;this.stop();this.scope=scope;this.rows=[];this.labels={};this.error='';this.loading=true;this.page=1;this.showForm=false;this.busy=false;if(!this.clienteId||!this.campaignId||!this.uid||auth.currentUser?.uid!==this.uid){this.loading=false;return;}
  const rev=this.revision;const base=this.base();const list=this.owner?base:query(base,where('creadoPor','==',this.uid));
  this.stops.push(onSnapshot(list,s=>{if(rev!==this.revision)return;this.rows=s.docs.map(d=>({...d.data(),id:d.id} as Recruit)).sort((a,b)=>(a.nombre+' '+a.apellido).localeCompare(b.nombre+' '+b.apellido,'es'));this.page=Math.min(this.page,this.pages);this.loading=false;this.error='';},()=>{if(rev===this.revision){this.rows=[];this.loading=false;this.error='No fue posible consultar los registros. Revisa los permisos de Firebase.';}}));
- this.stops.push(onSnapshot(collection(db,'clientes',this.clienteId,'etiquetasNodo'),s=>{if(rev!==this.revision)return;const labels:typeof this.labels={};s.forEach(d=>{if(!d.data()['eliminada'])labels[d.id]={nombre:String(d.data()['nombre']||''),color:String(d.data()['color']||'#014cff')};});this.labels=labels;},()=>{if(rev===this.revision)this.error='No fue posible consultar las etiquetas.';}));
+ this.stops.push(onSnapshot(collection(db,'clientes',this.clienteId,'etiquetasNodo'),s=>{if(rev!==this.revision)return;this.labels=combinarEtiquetas(s.docs.map(d=>({id:d.id,nombre:String(d.data()['nombre']||''),color:String(d.data()['color']||'#014cff'),eliminada:d.data()['eliminada']===true})));},()=>{if(rev===this.revision)this.error='No fue posible consultar las etiquetas.';}));
  }
  ngOnDestroy(){this.stop();}
  newEntry(){this.form=empty();this.editing='';this.showForm=true;this.error='';}

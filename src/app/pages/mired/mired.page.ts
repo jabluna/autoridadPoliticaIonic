@@ -1,3 +1,4 @@
+import {CrearEtiquetaComponent} from '../../core/crear-etiqueta.component';
 import { combinarEtiquetas } from '../../core/etiquetas';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage
 interface Campaign {id:string;nombreCampana:string;estado:string;metaVotos?:number;departamento?:string;municipio?:string;}
 interface Leader {identificacion?:string;edad?:number|null;puntuacion?:number;id:string;nombre:string;apellido:string;email:string;telefono:string;ciudad:string;departamento:string;padreId:string|null;nivel:number;estado:string;fotoUrl?:string;estimacionVotos:number;votosEstimadosSubarbol:number;votosRealesSubarbol:number;etiquetaId:string;multinodo?:boolean;}
 interface Person {responsableNombre?:string;reunionEstado?:string;reunionId?:string;fechaReunion?:string;lugarReunion?:string;identificacion?:string;departamento?:string;responsableId?:string|null;id:string;nombre:string;apellido:string;telefono:string;email:string;ciudad:string;etiquetaId:string;observaciones:string;}
-@Component({selector:'app-mi-red',standalone:true,imports:[FormsModule,IonContent,IonIcon,IonSpinner],templateUrl:'./mired.page.html',styleUrls:['./mired.page.scss']})
+@Component({selector:'app-mi-red',standalone:true,imports:[FormsModule,IonContent,IonIcon,IonSpinner,CrearEtiquetaComponent],templateUrl:'./mired.page.html',styleUrls:['./mired.page.scss']})
 export class MiRedPage implements OnInit,OnDestroy {
  readonly profile=this.access.profile;
  levelsAllowed=1;campaigns:Campaign[]=[];campaignId='';rootName='';
@@ -27,6 +28,7 @@ export class MiRedPage implements OnInit,OnDestroy {
  loading=true;branchLoading=false;peopleLoading=false;error='';menuOpen=false;detail:Leader|null=null;actionsFor:Leader|null=null;notesFor:Leader|null=null;notes:Array<{id:string;texto:string;fecha:Date|null}>=[];noteText='';editingNoteId='';notesBusy=false;peopleOwner:string|null=null;message='';
  leaderFormOpen=false;editingLeader:Leader|null=null;private leaderEditIdentity='';private leaderEditCampaign='';leaderFromPerson:Person|null=null;leaderParentId:string|null=null;leaderBusy=false;leaderPhoto:File|null=null;leaderPhotoPreview='';leaderForm={nombre:'',apellido:'',email:'',telefono:'',identificacion:'',departamento:'',ciudad:'',edad:'',password:'',multinodo:true,etiquetaId:'',estimacionVotos:0};
  personFormOpen=false;personBusy=false;personOwner:string|null=null;personForm={nombre:'',apellido:'',email:'',telefono:'',identificacion:'',departamento:'',ciudad:'',etiquetaId:'',observaciones:'',fechaReunion:'',lugarReunion:''};catalog:Record<string,Record<string,unknown>>={};catalogError='';meetingsData:Array<{id:string;responsableId:string|null;fecha:string;lugar:string;estado:string;cantidad:number;departamento:string;ciudad:string;created:number;aportes:Record<string,number>}>=[];
+ leaderLabelCreated(e:{id:string;nombre:string;color:string}){this.labels={...this.labels,[e.id]:{nombre:e.nombre,color:e.color}};this.leaderForm.etiquetaId=e.id;}
  get labelEntries():Array<{key:string;value:{nombre:string;color:string}}>{return Object.entries(this.labels).map(([key,value])=>({key,value}));}
  get departments():string[]{return Object.keys(this.catalog).sort((a,b)=>a.localeCompare(b,'es'));}
  get cities():string[]{return Object.keys(this.catalog[this.personForm.departamento]||{}).sort((a,b)=>a.localeCompare(b,'es'));}

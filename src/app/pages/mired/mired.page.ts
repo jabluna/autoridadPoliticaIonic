@@ -9,7 +9,7 @@ import { AuthService } from '../../core/auth.service';
 import { db, rtdb } from '../../core/firebase';
 import { get, ref } from 'firebase/database';
 import { initializeApp, deleteApp } from 'firebase/app';
-import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, signOut } from 'firebase/auth';
+import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { firebaseConfig, storage } from '../../core/firebase';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 
@@ -35,6 +35,16 @@ export class MiRedPage implements OnInit,OnDestroy {
  get canInviteLeader():boolean{return this.isOwner||this.focus?.multinodo!==false&&!!this.focusId;}
  canRegisterUnder(n:Leader):boolean{return this.canAccessNode(n.id==='gerencia'?null:n.id)&&n.multinodo!==false;}
 
+ accessStatus:{email:string;emailVerified:boolean;initialPending:boolean;expires:number|null;canResend:boolean;canRecover:boolean}|null=null;
+ accessBusy=false;accessFeedback='';private accessSeq=0;
+ canManageAccess(n:Leader):boolean{return n.id!=='gerencia'&&n.estado==='activo'&&(this.isOwner||n.padreId===this.profile()?.nodoId);}
+ openActions(n:Leader){this.actionsFor=n;this.accessStatus=null;this.accessFeedback='';this.accessBusy=false;this.accessSeq++;if(this.canManageAccess(n))void this.checkLeaderAccess(n);}
+ private async accessRequest(n:Leader,action:string){const user=getAuth().currentUser;if(!user)throw Error('Sesión requerida.');const response=await fetch('https://autoridad-politica-web--autoridadpolitica.us-central1.hosted.app/api/lideres/invitacion',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await user.getIdToken()},body:JSON.stringify({action,campanaId:this.campaignId,nodoId:n.id}),cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error||'No fue posible consultar el acceso.');return data;}
+ async checkLeaderAccess(n:Leader){if(!this.canManageAccess(n)||this.accessBusy)return;const seq=++this.accessSeq;this.accessBusy=true;this.accessFeedback='';try{const s=await this.accessRequest(n,'status');if(seq===this.accessSeq&&this.actionsFor?.id===n.id)this.accessStatus=s;}catch(e){if(seq===this.accessSeq){this.accessStatus=null;this.accessFeedback=e instanceof Error?e.message:'No se pudo consultar.';}}finally{if(seq===this.accessSeq)this.accessBusy=false;}}
+ async resendLeaderAccess(n:Leader){if(!this.canManageAccess(n)||this.accessBusy||!confirm('¿Generar una nueva invitación? La clave temporal anterior dejará de funcionar.'))return;const seq=++this.accessSeq;this.accessBusy=true;this.accessFeedback='';try{const data=await this.accessRequest(n,'resend');if(typeof data.url!=='string'||!data.url.startsWith('https://wa.me/'))throw Error('Invitación no disponible.');window.location.assign(data.url);if(seq===this.accessSeq){this.accessStatus=await this.accessRequest(n,'status');this.accessFeedback='Invitación preparada en WhatsApp.';}}catch(e){if(seq===this.accessSeq)this.accessFeedback=e instanceof Error?e.message:'No se pudo reenviar.';}finally{if(seq===this.accessSeq)this.accessBusy=false;}}
+ async recoverLeaderAccess(n:Leader){if(!this.canManageAccess(n)||this.accessBusy||!confirm('¿Enviar instrucciones de recuperación al correo registrado del líder?'))return;const seq=++this.accessSeq;this.accessBusy=true;this.accessFeedback='';try{const data=await this.accessRequest(n,'status');if(!data.canRecover)throw Error('El líder todavía debe activar su acceso.');await sendPasswordResetEmail(getAuth(),data.email);if(seq===this.accessSeq)this.accessFeedback='Instrucciones enviadas al correo del líder.';}catch(e){if(seq===this.accessSeq)this.accessFeedback=e instanceof Error?e.message:'No se pudo enviar la recuperación.';}finally{if(seq===this.accessSeq)this.accessBusy=false;}}
+ accessExpired(v:number|null):boolean{return !!v&&v<=Date.now();}
+ accessDate(v:number|null):string{return v?new Date(v).toLocaleString('es-CO'):'';}
  get rootId():string|null{return this.isOwner?null:(this.profile()?.nodoId||null);}
  get selectedCampaign():Campaign|undefined{return this.campaigns.find(x=>x.id===this.campaignId);}
  searchMode:'global'|'local'|null=null;

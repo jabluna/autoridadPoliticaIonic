@@ -1,3 +1,4 @@
+import {CrearEtiquetaComponent} from '../../core/crear-etiqueta.component';
 import { combinarEtiquetas } from '../../core/etiquetas';
 import {Component,Input,OnChanges,OnDestroy,inject} from '@angular/core';
 import {FormsModule} from '@angular/forms';
@@ -9,7 +10,7 @@ import {collection,doc,onSnapshot,query,where,setDoc,updateDoc,deleteDoc,serverT
 import {db,auth} from '../../core/firebase';
 type Recruit={id:string;nombre:string;apellido:string;email:string;telefono:string;etiquetaId:string;creadoPor:string;consentimiento:boolean};
 const empty=()=>({nombre:'',apellido:'',email:'',telefono:'',etiquetaId:'',consentimiento:false});
-@Component({selector:'app-reclutados',standalone:true,imports:[FormsModule,IonIcon],templateUrl:'./reclutados.component.html',styleUrls:['./reclutados.component.scss']})
+@Component({selector:'app-reclutados',standalone:true,imports:[FormsModule,IonIcon,CrearEtiquetaComponent],templateUrl:'./reclutados.component.html',styleUrls:['./reclutados.component.scss']})
 export class ReclutadosComponent implements OnChanges,OnDestroy{
  @Input() clienteId='';@Input() campaignId='';@Input() uid='';@Input() owner=false;@Input() dark=false;
  private router=inject(Router);private stops:Unsubscribe[]=[];private scope='';private revision=0;
@@ -28,6 +29,7 @@ export class ReclutadosComponent implements OnChanges,OnDestroy{
  this.stops.push(onSnapshot(collection(db,'clientes',this.clienteId,'etiquetasNodo'),s=>{if(rev!==this.revision)return;this.labels=combinarEtiquetas(s.docs.map(d=>({id:d.id,nombre:String(d.data()['nombre']||''),color:String(d.data()['color']||'#014cff'),eliminada:d.data()['eliminada']===true})));},()=>{if(rev===this.revision)this.error='No fue posible consultar las etiquetas.';}));
  }
  ngOnDestroy(){this.stop();}
+ labelCreated(e:{id:string;nombre:string;color:string}){this.labels={...this.labels,[e.id]:{nombre:e.nombre,color:e.color}};this.form.etiquetaId=e.id;}
  newEntry(){this.form=empty();this.editing='';this.showForm=true;this.error='';}
  edit(r:Recruit){this.editing=r.id;this.form={nombre:r.nombre,apellido:r.apellido,email:r.email,telefono:r.telefono,etiquetaId:r.etiquetaId,consentimiento:r.consentimiento===true};this.showForm=true;this.error='';}
  close(){if(!this.busy){this.showForm=false;this.editing='';this.form=empty();}}

@@ -180,6 +180,7 @@
         <button (click)="switchTab('resumen')"><ion-icon name="grid-outline"></ion-icon> Home</button>
         @if (profile()?.rol === 'cliente_admin') { <button (click)="navigateMenu('/configuracion-campana')"><ion-icon name="settings-outline"></ion-icon> Configuración de campañas</button> }
         <button (click)="navigateMenu('/perfil')"><ion-icon name="person-circle-outline"></ion-icon> Mi perfil</button>
+        <button (click)="navigateMenu('/soporte')"><ion-icon name="mail-outline"></ion-icon> Contactar a soporte / Webmaster</button>
         @if(profile()?.rol==='cliente_admin'){<button (click)="navigateMenu('/solicitudes-comerciales')"><ion-icon name="mail-outline"></ion-icon> Solicitudes comerciales @if(commercial.unreadCount){<span class="commercial-menu-badge">{{commercial.unreadCount}}</span>}</button>}
         <button (click)="navigateMenu('/mired')"><ion-icon name="people-outline"></ion-icon> Mi red</button>
         <button (click)="navigateMenu('/invitaciones')"><ion-icon name="mail-outline"></ion-icon> Invitaciones a campañas</button>
